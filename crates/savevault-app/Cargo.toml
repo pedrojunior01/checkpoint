@@ -57,7 +57,7 @@ winrt-notification = "0.5.1"
 
 # Tauri — só incluída quando a feature 'desktop' está ativa
 tauri = { workspace = true, optional = true }
-rfd = { version = "0.15", optional = true }
+rfd = { version = "0.18", optional = true }
 
 [build-dependencies]
 # tauri-build só compila quando 'desktop' está ativa
