@@ -40,7 +40,7 @@ impl InFlightTracker {
     /// Incrementa a geração e cancela qualquer token ativo da geração anterior.
     /// Retorna a nova geração.
     pub fn register_event(&self, path: &Path) -> u64 {
-        let mut map = self.inner.lock().unwrap();
+        let mut map = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(old) = map.get(path) {
             old.cancel_token.store(true, Ordering::SeqCst);
         }
@@ -59,13 +59,13 @@ impl InFlightTracker {
 
     /// Retorna o token de cancelamento para o caminho, se existir.
     pub fn get_cancel_token(&self, path: &Path) -> Option<Arc<AtomicBool>> {
-        let map = self.inner.lock().unwrap();
+        let map = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         map.get(path).map(|s| s.cancel_token.clone())
     }
 
     /// Verifica se a geração fornecida ainda é a mais recente para o caminho e não foi cancelada.
     pub fn is_current(&self, path: &Path, generation: u64) -> bool {
-        let map = self.inner.lock().unwrap();
+        let map = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = map.get(path) {
             s.generation == generation && !s.cancel_token.load(Ordering::SeqCst)
         } else {
@@ -75,7 +75,7 @@ impl InFlightTracker {
 
     /// Cancela uma tarefa em andamento para o caminho.
     pub fn cancel_path(&self, path: &Path) {
-        let mut map = self.inner.lock().unwrap();
+        let mut map = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = map.remove(path) {
             s.cancel_token.store(true, Ordering::SeqCst);
         }
@@ -83,7 +83,7 @@ impl InFlightTracker {
 
     /// Cancela todas as tarefas de estabilidade em voo (utilizado no shutdown).
     pub fn cancel_all(&self) {
-        let mut map = self.inner.lock().unwrap();
+        let mut map = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         for (_, s) in map.drain() {
             s.cancel_token.store(true, Ordering::SeqCst);
         }

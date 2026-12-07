@@ -157,7 +157,7 @@ impl SaveWatcherService {
         let scanner = SaveScanner::default();
         for loc in &locations {
             if let Ok(discovered) = scanner.scan(loc) {
-                let mut kf = known_files.lock().unwrap();
+                let mut kf = known_files.lock().unwrap_or_else(|e| e.into_inner());
                 for f in discovered {
                     kf.insert(f.path);
                 }
@@ -195,7 +195,10 @@ impl SaveWatcherService {
                         RecursiveMode::Recursive,
                     );
                 }
-                pending_targets.lock().unwrap().push(target);
+                pending_targets
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(target);
             }
         }
 
@@ -391,7 +394,10 @@ async fn handle_path_event(
 ) {
     // Se o caminho ainda existir no disco e for diretório:
     if path.is_dir() {
-        known_dirs.lock().unwrap().insert(path);
+        known_dirs
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(path);
         return;
     }
 
@@ -399,7 +405,11 @@ async fn handle_path_event(
 
     if is_removal {
         // Se estava registrado como diretório conhecido, remover e NÃO emitir como arquivo
-        if known_dirs.lock().unwrap().remove(&path) {
+        if known_dirs
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&path)
+        {
             tracing::debug!(
                 "Diretório removido no disco: '{}'. Ignorando para eventos de arquivo.",
                 path.display()
@@ -408,7 +418,10 @@ async fn handle_path_event(
         }
 
         // Só emite se era um arquivo conhecido ou se é o arquivo configurado de SaveLocationType::File
-        let was_known_file = known_files.lock().unwrap().remove(&path);
+        let was_known_file = known_files
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&path);
         if let Some((loc_id, loc_type)) = match_path_to_locations(&path, locations) {
             if was_known_file || loc_type == SaveLocationType::File {
                 let raw_event = RawFileEvent {
@@ -428,7 +441,10 @@ async fn handle_path_event(
         notify::EventKind::Modify(notify::event::ModifyKind::Name(_)) => {
             // Em rename/atomic save: se o arquivo agora existe, Created ou Modified
             if path.exists() {
-                let is_known = known_files.lock().unwrap().contains(&path);
+                let is_known = known_files
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .contains(&path);
                 if is_known {
                     RawFileEventKind::Modified
                 } else {
@@ -436,7 +452,11 @@ async fn handle_path_event(
                 }
             } else {
                 // Arquivo origem desapareceu no rename
-                if known_files.lock().unwrap().remove(&path) {
+                if known_files
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .remove(&path)
+                {
                     RawFileEventKind::Removed
                 } else {
                     return;
@@ -449,7 +469,10 @@ async fn handle_path_event(
 
     if let Some((loc_id, _)) = match_path_to_locations(&path, locations) {
         if kind != RawFileEventKind::Removed {
-            known_files.lock().unwrap().insert(path.clone());
+            known_files
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(path.clone());
         }
         let raw_event = RawFileEvent {
             path,
@@ -468,7 +491,7 @@ fn check_and_register_dynamic_directories(
     known_dirs: &Arc<Mutex<HashSet<PathBuf>>>,
     _event: &notify::Event,
 ) {
-    let mut pending = pending_targets.lock().unwrap();
+    let mut pending = pending_targets.lock().unwrap_or_else(|e| e.into_inner());
     if pending.is_empty() {
         return;
     }
@@ -500,7 +523,7 @@ fn register_watch(
     path: &Path,
     mode: RecursiveMode,
 ) {
-    let mut map = watched_dirs.lock().unwrap();
+    let mut map = watched_dirs.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(&existing_mode) = map.get(path) {
         if existing_mode == RecursiveMode::Recursive || existing_mode == mode {
             return;
