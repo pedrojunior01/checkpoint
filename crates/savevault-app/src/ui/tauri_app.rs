@@ -526,10 +526,11 @@ pub fn run_tauri_app(state: Arc<DevUiState>) -> anyhow::Result<()> {
                 .build()?;
 
             if let Some(ic) = app.default_window_icon().cloned() {
-                TrayIconBuilder::new()
+                TrayIconBuilder::with_id("checkpoint-tray")
                     .icon(ic)
                     .tooltip("checkpoint — Proteção de Saves")
                     .menu(&menu)
+                    .show_menu_on_left_click(false)
                     .on_menu_event(|app, event| match event.id().as_ref() {
                         "show" => {
                             if let Some(win) = app.get_webview_window("main") {
