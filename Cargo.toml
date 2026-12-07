@@ -1,13 +1,13 @@
 [workspace]
 members = [
-    "crates/savevault-core",
-    "crates/savevault-db",
-    "crates/savevault-discovery",
-    "crates/savevault-backup",
-    "crates/savevault-monitor",
-    "crates/savevault-sync",
-    "crates/savevault-cloud",
-    "crates/savevault-app",
+    "crates/checkpoint-core",
+    "crates/checkpoint-db",
+    "crates/checkpoint-discovery",
+    "crates/checkpoint-backup",
+    "crates/checkpoint-monitor",
+    "crates/checkpoint-sync",
+    "crates/checkpoint-cloud",
+    "crates/checkpoint-app",
 ]
 resolver = "2"
 

@@ -4,4 +4,4 @@
 *.log
 .env
 .vs/
-crates/savevault-app/gen/schemas/
+crates/checkpoint-app/gen/schemas/

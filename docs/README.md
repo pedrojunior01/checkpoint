@@ -7,7 +7,7 @@ Este conjunto de documentos foi elaborado para desenvolvedores, arquitetos de so
 
 ## Visão Geral do Projeto
 
-O **checkpoint** (estruturado a partir dos crates internos `savevault-*`) é um ecossistema nativo e modular escrito em **Rust**, desenvolvido prioritariamente para Windows (10/11 x64), com o objetivo de:
+O **checkpoint** (organizado nos crates `checkpoint-*`) é um ecossistema nativo e modular escrito em **Rust**, desenvolvido prioritariamente para Windows (10/11 x64), com o objetivo de:
 1. **Detectar automaticamente jogos instalados e seus saves** (Steam, Epic Games, Xbox/Game Pass, GOG Galaxy, EA, Ubisoft, Emuladores e heurística genérica, enriquecidos com o catálogo do Ludusavi Manifest com cache ETag/304 e índice rápido para Windows).
 2. **Monitorar alterações em tempo real no filesystem** de forma não-bloqueante, tolerante a arquivos bloqueados temporariamente pelo jogo (`ERROR_SHARING_VIOLATION`) e com coalescência inteligente (*debouncing*).
 3. **Gerar snapshots versionados locais** preservando subpastas e múltiplos slots de save, com integridade criptográfica via **BLAKE3**, deduplicação e restauração segura com **Safety Backups** (`latest` e `daily`).
@@ -39,14 +39,14 @@ O código-fonte do checkpoint é particionado em **8 crates autônomos** sob a p
 ```
 checkpoint/
 ├── crates/
-│   ├── savevault-core/       # Modelos canônicos de domínio, caminhos Windows e config.toml
-│   ├── savevault-db/         # Persistência SQLite estática, migrações e repositórios CRUD
-│   ├── savevault-discovery/  # Detectores de launchers (Steam, GOG, Emuladores, Heurística e Ludusavi)
-│   ├── savevault-monitor/    # Watcher notify, debouncer com coalescing, verificação de estabilidade Win32 e scanner
-│   ├── savevault-backup/     # Hashing BLAKE3 em streaming, versionamento de snapshots e restauração com safety backup
-│   ├── savevault-cloud/      # Abstração CloudProvider, detecção de pastas locais (OneDrive) e clientes OAuth 2.0
-│   ├── savevault-sync/       # Motor assíncrono de consumo da sync_queue e upload com retries e backoff exponencial
-│   └── savevault-app/        # Executável do checkpoint, runtime Tauri v2 Desktop, CLI e daemon residente
+│   ├── checkpoint-core/       # Modelos canônicos de domínio, caminhos Windows e config.toml
+│   ├── checkpoint-db/         # Persistência SQLite estática, migrações e repositórios CRUD
+│   ├── checkpoint-discovery/  # Detectores de launchers (Steam, GOG, Emuladores, Heurística e Ludusavi)
+│   ├── checkpoint-monitor/    # Watcher notify, debouncer com coalescing, verificação de estabilidade Win32 e scanner
+│   ├── checkpoint-backup/     # Hashing BLAKE3 em streaming, versionamento de snapshots e restauração com safety backup
+│   ├── checkpoint-cloud/      # Abstração CloudProvider, detecção de pastas locais (OneDrive) e clientes OAuth 2.0
+│   ├── checkpoint-sync/       # Motor assíncrono de consumo da sync_queue e upload com retries e backoff exponencial
+│   └── checkpoint-app/        # Executável do checkpoint, runtime Tauri v2 Desktop, CLI e daemon residente
 ├── docs/                     # Documentação técnica e guias de arquitetura
 ├── scripts/                  # Scripts auxiliares de build e automação
 ├── Cargo.toml                # Workspace Cargo raiz
@@ -77,17 +77,17 @@ cargo test --workspace
 ### 3. Executar o checkpoint com interface Desktop (Tauri v2)
 A feature `desktop` já vem habilitada por padrão:
 ```powershell
-cargo run --package savevault-app
+cargo run --package checkpoint-app
 ```
-*(Para compilar a versão final release: `cargo build --package savevault-app --release`, gerando `target/release/checkpoint.exe`).*
+*(Para compilar a versão final release: `cargo build --package checkpoint-app --release`, gerando `target/release/checkpoint.exe`).*
 
 ### 4. Executar em modo headless (CLI / Scanner de relatório)
 ```powershell
 # Executa apenas a varredura e exibe o relatório no terminal
-cargo run --package savevault-app --bin scan_report
+cargo run --package checkpoint-app --bin scan_report
 
 # Inicia o daemon residente em modo texto (sem GUI)
-cargo run --package savevault-app --no-default-features
+cargo run --package checkpoint-app --no-default-features
 ```
 
 ---

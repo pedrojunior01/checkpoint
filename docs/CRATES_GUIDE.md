@@ -1,24 +1,24 @@
 # 📦 Guia Detalhado dos Crates — checkpoint
 
-Este guia fornece um mergulho técnico em cada um dos **8 crates** do workspace Cargo do **checkpoint** (que utiliza a convenção de nomenclatura de pacotes `savevault-*`), detalhando suas responsabilidades, contratos públicos, tratamento de concorrência e particularidades do ambiente Windows.
+Este guia fornece um mergulho técnico em cada um dos **8 crates** do workspace Cargo do **checkpoint** (organizados sob a convenção `checkpoint-*`), detalhando suas responsabilidades, contratos públicos, tratamento de concorrência e particularidades do ambiente Windows.
 
 ---
 
 ## Índice dos Crates
-1. [`savevault-core`](#1-savevault-core) — Modelos de Domínio, Caminhos Windows e Configuração
-2. [`savevault-db`](#2-savevault-db) — Camada de Persistência SQLite Estática e Migrações
-3. [`savevault-discovery`](#3-savevault-discovery) — Descoberta de Jogos (Steam, GOG, Emuladores, Heurística e Ludusavi)
-4. [`savevault-monitor`](#4-savevault-monitor) — Monitoramento em Tempo Real, Debouncing e Estabilização
-5. [`savevault-backup`](#5-savevault-backup) — Hashing BLAKE3 em Streaming e Gestão de Snapshots
-6. [`savevault-cloud`](#6-savevault-cloud) — Abstração de Nuvem, Pastas Locais (OneDrive) e OAuth 2.0
-7. [`savevault-sync`](#7-savevault-sync) — Motor de Sincronização Assíncrona e Fila Transacional
-8. [`savevault-app`](#8-savevault-app) — Orquestrador, Interface Desktop Tauri v2 e CLI
+1. [`checkpoint-core`](#1-checkpoint-core) — Modelos de Domínio, Caminhos Windows e Configuração
+2. [`checkpoint-db`](#2-checkpoint-db) — Camada de Persistência SQLite Estática e Migrações
+3. [`checkpoint-discovery`](#3-checkpoint-discovery) — Descoberta de Jogos (Steam, GOG, Emuladores, Heurística e Ludusavi)
+4. [`checkpoint-monitor`](#4-checkpoint-monitor) — Monitoramento em Tempo Real, Debouncing e Estabilização
+5. [`checkpoint-backup`](#5-checkpoint-backup) — Hashing BLAKE3 em Streaming e Gestão de Snapshots
+6. [`checkpoint-cloud`](#6-checkpoint-cloud) — Abstração de Nuvem, Pastas Locais (OneDrive) e OAuth 2.0
+7. [`checkpoint-sync`](#7-checkpoint-sync) — Motor de Sincronização Assíncrona e Fila Transacional
+8. [`checkpoint-app`](#8-checkpoint-app) — Orquestrador, Interface Desktop Tauri v2 e CLI
 
 ---
 
-## 1. `savevault-core`
+## 1. `checkpoint-core`
 
-* **Caminho:** `crates/savevault-core`
+* **Caminho:** `crates/checkpoint-core`
 * **Dependências Externas Principais:** `serde`, `uuid`, `chrono`, `thiserror`, `toml`, `winreg`
 
 ### Responsabilidade
@@ -51,13 +51,13 @@ Este guia fornece um mergulho técnico em cada um dos **8 crates** do workspace 
 
 ---
 
-## 2. `savevault-db`
+## 2. `checkpoint-db`
 
-* **Caminho:** `crates/savevault-db`
-* **Dependências Externas Principais:** `rusqlite` (com flag `bundled`), `uuid`, `chrono`, `tracing`, `savevault-core`
+* **Caminho:** `crates/checkpoint-db`
+* **Dependências Externas Principais:** `rusqlite` (com flag `bundled`), `uuid`, `chrono`, `tracing`, `checkpoint-core`
 
 ### Responsabilidade
-Camada de persistência relacional do SaveVault. Utiliza SQLite estaticamente embutido, eliminando dependências de DLLs externas no Windows. Gerencia esquemas, migrações versionadas e repositórios tipados com integridade referencial `ON DELETE CASCADE`.
+Camada de persistência relacional do checkpoint. Utiliza SQLite estaticamente embutido, eliminando dependências de DLLs externas no Windows. Gerencia esquemas, migrações versionadas e repositórios tipados com integridade referencial `ON DELETE CASCADE`.
 
 ### Conexão e Pragma (`connection.rs`)
 * `Database::open(path: &Path)`: Abre a conexão, aplica `PRAGMA foreign_keys = ON;`, ativa `PRAGMA journal_mode = WAL;` (Write-Ahead Logging para permitir leituras concorrentes simultâneas com escritores) e executa as migrações pendentes.
@@ -80,10 +80,10 @@ A tabela `__migrations` armazena o histórico em ordem cronológica:
 
 ---
 
-## 3. `savevault-discovery`
+## 3. `checkpoint-discovery`
 
-* **Caminho:** `crates/savevault-discovery`
-* **Dependências Externas Principais:** `winreg`, `serde_yaml_ng`, `reqwest`, `savevault-core`
+* **Caminho:** `crates/checkpoint-discovery`
+* **Dependências Externas Principais:** `winreg`, `serde_yaml_ng`, `reqwest`, `checkpoint-core`
 
 ### Responsabilidade
 Motor de detecção de jogos e localização de saves. Identifica os títulos instalados no sistema operacional e localiza onde seus saves são gravados através de múltiplos detectores especializados e cruzamento com a base aberta do Ludusavi Manifest (+53.000 títulos).
@@ -109,10 +109,10 @@ Motor de detecção de jogos e localização de saves. Identifica os títulos in
 
 ---
 
-## 4. `savevault-monitor`
+## 4. `checkpoint-monitor`
 
-* **Caminho:** `crates/savevault-monitor`
-* **Dependências Externas Principais:** `notify` (v6 com backend Windows), `tokio`, `savevault-core`
+* **Caminho:** `crates/checkpoint-monitor`
+* **Dependências Externas Principais:** `notify` (v6 com backend Windows), `tokio`, `checkpoint-core`
 
 ### Responsabilidade
 Pipeline em tempo real de vigilância do sistema de arquivos e validação de estabilidade. Converte notificações brutas do Windows em eventos consolidados e estáveis (`StableFileEvent`).
@@ -140,10 +140,10 @@ Pipeline em tempo real de vigilância do sistema de arquivos e validação de es
 
 ---
 
-## 5. `savevault-backup`
+## 5. `checkpoint-backup`
 
-* **Caminho:** `crates/savevault-backup`
-* **Dependências Externas Principais:** `blake3`, `tokio`, `savevault-core`
+* **Caminho:** `crates/checkpoint-backup`
+* **Dependências Externas Principais:** `blake3`, `tokio`, `checkpoint-core`
 
 ### Responsabilidade
 Motor criptográfico e gerenciador de snapshots locais. Realiza cálculo determinístico de hash com leitura em streaming e gerencia a criação e restauração atômica de versões de saves.
@@ -163,10 +163,10 @@ Motor criptográfico e gerenciador de snapshots locais. Realiza cálculo determi
 
 ---
 
-## 6. `savevault-cloud`
+## 6. `checkpoint-cloud`
 
-* **Caminho:** `crates/savevault-cloud`
-* **Dependências Externas Principais:** `reqwest`, `keyring`, `tokio`, `savevault-core`
+* **Caminho:** `crates/checkpoint-cloud`
+* **Dependências Externas Principais:** `reqwest`, `keyring`, `tokio`, `checkpoint-core`
 
 ### Responsabilidade
 Camada de abstração e drivers para armazenamento e recuperação de snapshots na nuvem. Oferece suporte nativo a pastas locais sincronizadas pelo Windows (OneDrive, Google Drive Desktop, Dropbox) e integrações diretas via APIs HTTP REST (Google Drive e OneDrive via OAuth 2.0 PKCE).
@@ -194,10 +194,10 @@ Contrato assíncrono implementado por todos os provedores:
 
 ---
 
-## 7. `savevault-sync`
+## 7. `checkpoint-sync`
 
-* **Caminho:** `crates/savevault-sync`
-* **Dependências Externas Principais:** `tokio`, `rusqlite`, `savevault-core`, `savevault-db`, `savevault-cloud`
+* **Caminho:** `crates/checkpoint-sync`
+* **Dependências Externas Principais:** `tokio`, `rusqlite`, `checkpoint-core`, `checkpoint-db`, `checkpoint-cloud`
 
 ### Responsabilidade
 Motor transacional de sincronização em segundo plano. Consome a tabela `sync_queue` do SQLite e orquestra a comunicação com o provedor de nuvem configurado.
@@ -214,17 +214,17 @@ Motor transacional de sincronização em segundo plano. Consome a tabela `sync_q
 
 ---
 
-## 8. `savevault-app`
+## 8. `checkpoint-app`
 
-* **Caminho:** `crates/savevault-app`
+* **Caminho:** `crates/checkpoint-app`
 * **Dependências Externas Principais:** `tauri` (v2, opcional via feature `desktop`), `tokio`, `tracing`, todos os crates internos
 
 ### Responsabilidade
 Orquestrador central do **checkpoint**. Une os componentes de persistência, monitoramento, reconciliação e sincronização em uma aplicação unificada, disponibilizando tanto interface desktop gráfica nativa (Tauri v2) quanto modo daemon/CLI.
 
 ### Modos de Operação
-* **Desktop GUI (Tauri v2):** Habilitado por padrão no `Cargo.toml` (`default = ["desktop"]`), executado diretamente via `cargo run -p savevault-app`. O executável final é nomeado `checkpoint.exe`. Renderiza a WebView2 ultraleve sem decorações nativas, com ícone persistente na bandeja do sistema (*System Tray*), atalhos de janela e limpeza periódica de memória RAM.
-* **Headless Daemon (CLI):** Executado em servidores ou terminais sem dependência do WebView2 usando `cargo run -p savevault-app --no-default-features`. Monitora o filesystem e executa a reconciliação em loop perpétuo.
+* **Desktop GUI (Tauri v2):** Habilitado por padrão no `Cargo.toml` (`default = ["desktop"]`), executado diretamente via `cargo run -p checkpoint-app`. O executável final é nomeado `checkpoint.exe`. Renderiza a WebView2 ultraleve sem decorações nativas, com ícone persistente na bandeja do sistema (*System Tray*), atalhos de janela e limpeza periódica de memória RAM.
+* **Headless Daemon (CLI):** Executado em servidores ou terminais sem dependência do WebView2 usando `cargo run -p checkpoint-app --no-default-features`. Monitora o filesystem e executa a reconciliação em loop perpétuo.
 * **Ferramentas Especializadas:**
   * `scan_report` (`src/bin/scan_report.rs`): Utilitário de diagnóstico que varre os jogos instalados e exibe um relatório formatado de saves no terminal.
   * Subcomandos CLI de restauração e listagem (`checkpoint restore <id>`, `checkpoint list`).

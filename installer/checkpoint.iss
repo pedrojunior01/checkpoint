@@ -21,7 +21,7 @@ DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputDir=..\dist
 OutputBaseFilename=checkpoint-setup-v{#MyAppVersion}
-SetupIconFile=..\crates\savevault-app\icons\icon.ico
+SetupIconFile=..\crates\checkpoint-app\icons\icon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -41,7 +41,7 @@ Name: "autostart"; Description: "Iniciar checkpoint automaticamente com o Window
 
 [Files]
 Source: "..\target\release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\crates\savevault-app\icons\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\crates\checkpoint-app\icons\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 

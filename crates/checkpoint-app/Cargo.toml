@@ -1,0 +1,69 @@
+[package]
+name = "checkpoint-app"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+default-run = "checkpoint"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "checkpoint"
+path = "src/main.rs"
+
+[[bin]]
+name = "scan_report"
+path = "src/bin/scan_report.rs"
+
+[features]
+default = ["desktop"]
+# Feature 'desktop' habilita a GUI nativa via Tauri 2.
+desktop = ["tauri", "tauri-build", "rfd"]
+
+[dependencies]
+checkpoint-core = { path = "../checkpoint-core" }
+checkpoint-db = { path = "../checkpoint-db" }
+checkpoint-discovery = { path = "../checkpoint-discovery" }
+checkpoint-backup = { path = "../checkpoint-backup" }
+checkpoint-monitor = { path = "../checkpoint-monitor" }
+checkpoint-sync = { path = "../checkpoint-sync" }
+checkpoint-cloud = { path = "../checkpoint-cloud" }
+
+tokio = { workspace = true }
+anyhow = { workspace = true }
+rusqlite = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+serde = { workspace = true }
+toml = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+sha2 = "0.10"
+dotenvy = "0.15.7"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = [
+    "Win32_System_Threading",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Console"
+] }
+winrt-notification = "0.5.1"
+
+# Tauri — só incluída quando a feature 'desktop' está ativa
+tauri = { workspace = true, optional = true }
+rfd = { version = "0.15", optional = true }
+
+[build-dependencies]
+# tauri-build só compila quando 'desktop' está ativa
+tauri-build = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+async-trait = "0.1"

@@ -22,10 +22,10 @@ O workspace Cargo suporta compilação em múltiplos modos através de feature f
 Este é o modo padrão de produção e desenvolvimento da interface visual (a feature `desktop` é habilitada por padrão):
 ```powershell
 # Compila e roda em modo debug (com logs no console)
-cargo run --package savevault-app
+cargo run --package checkpoint-app
 
 # Compila o binário release standalone altamente otimizado
-cargo build --package savevault-app --release
+cargo build --package checkpoint-app --release
 ```
 O executável release gerado estará em `target/release/checkpoint.exe`.
 
@@ -33,17 +33,17 @@ O executável release gerado estará em `target/release/checkpoint.exe`.
 Para servidores, testes em CI ou terminais sem dependência gráfica do WebView2 (desativando os recursos visuais):
 ```powershell
 # Compila apenas a versão terminal headless
-cargo build --package savevault-app --no-default-features
+cargo build --package checkpoint-app --no-default-features
 
 # Executa o daemon contínuo em background no terminal
-cargo run --package savevault-app --no-default-features
+cargo run --package checkpoint-app --no-default-features
 ```
 
 ### 2.3. Executáveis Utilitários e Diagnósticos
 * **Relatório de Varredura Steam/GOG (`scan_report`):**
   Varre os jogos instalados na máquina, detecta saves e exibe um relatório com legendas e status:
   ```powershell
-  cargo run --package savevault-app --bin scan_report
+  cargo run --package checkpoint-app --bin scan_report
   ```
 
 ---
@@ -60,34 +60,34 @@ cargo test --workspace
 ### 3.2. Rodar testes de um crate específico
 ```powershell
 # Testes do motor de monitoramento e watcher
-cargo test --package savevault-monitor
+cargo test --package checkpoint-monitor
 
 # Testes de persistência e migrações SQLite
-cargo test --package savevault-db
+cargo test --package checkpoint-db
 
 # Testes da camada de nuvem e OneDrive
-cargo test --package savevault-cloud
+cargo test --package checkpoint-cloud
 
 # Testes de orquestração e interface
-cargo test --package savevault-app
+cargo test --package checkpoint-app
 ```
 
 ### 3.3. Rodar testes exibindo a saída padrão (`stdout`)
 ```powershell
-cargo test --package savevault-monitor -- --nocapture
+cargo test --package checkpoint-monitor -- --nocapture
 ```
 
 ---
 
 ## 4. Como Adicionar um Novo Detector de Jogos
 
-Para dar suporte a um novo launcher (ex: Epic Games Store, Ubisoft Connect ou EA App), implemente a trait `SaveDetector` no crate `savevault-discovery`:
+Para dar suporte a um novo launcher (ex: Epic Games Store, Ubisoft Connect ou EA App), implemente a trait `SaveDetector` no crate `checkpoint-discovery`:
 
-1. Crie um novo arquivo em `crates/savevault-discovery/src/epic.rs`.
+1. Crie um novo arquivo em `crates/checkpoint-discovery/src/epic.rs`.
 2. Implemente a trait `SaveDetector`:
 ```rust
 use crate::save_detector::{SaveDetector, SaveDiscoveryResult, SaveDiscoveryError};
-use savevault_core::models::{Game, SaveLocation, SaveLocationType};
+use checkpoint_core::models::{Game, SaveLocation, SaveLocationType};
 
 pub struct EpicGamesDetector;
 
@@ -103,8 +103,8 @@ impl SaveDetector for EpicGamesDetector {
     }
 }
 ```
-3. Registre o detector na função `run_all` em `crates/savevault-discovery/src/lib.rs`.
-4. Adicione testes unitários em `crates/savevault-discovery/src/tests.rs`.
+3. Registre o detector na função `run_all` em `crates/checkpoint-discovery/src/lib.rs`.
+4. Adicione testes unitários em `crates/checkpoint-discovery/src/tests.rs`.
 
 ---
 
@@ -112,7 +112,7 @@ impl SaveDetector for EpicGamesDetector {
 
 Para integrar um novo provedor de nuvem (ex: Dropbox API, MEGA, WebDAV ou AWS S3):
 
-1. Crie o módulo em `crates/savevault-cloud/src/novo_provedor.rs`.
+1. Crie o módulo em `crates/checkpoint-cloud/src/novo_provedor.rs`.
 2. Implemente a trait assíncrona `CloudProvider`:
 ```rust
 use async_trait::async_trait;
@@ -146,7 +146,7 @@ impl CloudProvider for NovoProvedor {
     }
 }
 ```
-3. Adicione o provedor na enum e na função de resolução `resolve_active_cloud_provider` em `crates/savevault-sync/src/lib.rs`.
+3. Adicione o provedor na enum e na função de resolução `resolve_active_cloud_provider` em `crates/checkpoint-sync/src/lib.rs`.
 4. Adicione testes unitários e de integração mockados.
 
 ---
@@ -155,12 +155,12 @@ impl CloudProvider for NovoProvedor {
 
 ### 6.1. Manipulação de Caminhos no Windows
 * **Nunca utilize concatenação simples de strings** (`format!("{}/{}", a, b)`). Sempre use `Path::join` ou `PathBuf`.
-* **Nunca confie que arquivos existem no disco** durante o discovery; utilize `savevault_core::path::normalize_windows_path_str` para normalização puramente lógica.
+* **Nunca confie que arquivos existem no disco** durante o discovery; utilize `checkpoint_core::path::normalize_windows_path_str` para normalização puramente lógica.
 * **Trate sempre case-insensitivity** no Windows usando `canonicalize_windows_path_str` ou `COLLATE NOCASE` no SQLite.
 
 ### 6.2. Tratamento de Erros
 * Em bibliotecas (`core`, `db`, `monitor`, `backup`), prefira tipos de erro fortemente tipados com `thiserror`.
-* Na camada de orquestração (`savevault-app`), utilize `anyhow::Result` para enriquecer contextos de erro com `.context("...")`.
+* Na camada de orquestração (`checkpoint-app`), utilize `anyhow::Result` para enriquecer contextos de erro com `.context("...")`.
 
 ### 6.3. Logs e Diagnóstico com Tracing
 * O projeto utiliza a crate `tracing`.
@@ -173,6 +173,6 @@ impl CloudProvider for NovoProvedor {
 * Para habilitar logs detalhados durante o desenvolvimento no PowerShell:
   ```powershell
   $env:CHECKPOINT_LOG="debug" # ou $env:SAVEVAULT_LOG="debug"
-  cargo run --package savevault-app
+  cargo run --package checkpoint-app
   ```
 

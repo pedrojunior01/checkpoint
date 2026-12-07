@@ -1,6 +1,6 @@
 # 🏛️ Arquitetura do Sistema — checkpoint
 
-Este documento detalha os fundamentos de arquitetura, o pipeline de dados de ponta a ponta, o modelo de concorrência e as decisões de engenharia que sustentam o **checkpoint** (desenvolvido a partir dos crates modulares `savevault-*`).
+Este documento detalha os fundamentos de arquitetura, o pipeline de dados de ponta a ponta, o modelo de concorrência e as decisões de engenharia que sustentam o **checkpoint** (organizado nos crates modulares `checkpoint-*`).
 
 ---
 
@@ -22,14 +22,14 @@ O fluxo de dados do checkpoint é particionado em 4 estágios contínuos e desac
 ```mermaid
 flowchart TD
     subgraph ETAPA_1["1. Game & Save Discovery"]
-        A["savevault-discovery<br/>(Steam / GOG / Emuladores / Generic)"] -->|Identifica jogos instalados| B["Ludusavi Manifest<br/>(Cache YAML & PathResolver)"]
-        B -->|Gera caminhos brutos de save| C["savevault-core<br/>(path::normalize / canonicalize)"]
-        C -->|SaveLocation canônico| D["savevault-app<br/>(Orquestrador checkpoint)"]
-        D -->|upsert idempotente| E[("savevault-db<br/>(games & save_locations)")]
+        A["checkpoint-discovery<br/>(Steam / GOG / Emuladores / Generic)"] -->|Identifica jogos instalados| B["Ludusavi Manifest<br/>(Cache YAML & PathResolver)"]
+        B -->|Gera caminhos brutos de save| C["checkpoint-core<br/>(path::normalize / canonicalize)"]
+        C -->|SaveLocation canônico| D["checkpoint-app<br/>(Orquestrador checkpoint)"]
+        D -->|upsert idempotente| E[("checkpoint-db<br/>(games & save_locations)")]
     end
 
     subgraph ETAPA_2["2. Monitoramento & Estabilização de Arquivos"]
-        E -.->|Carrega locais de save| F["savevault-monitor<br/>(SaveWatcherService)"]
+        E -.->|Carrega locais de save| F["checkpoint-monitor<br/>(SaveWatcherService)"]
         G["Sistema Operacional Windows<br/>(Eventos Notify)"] -->|Canal mpsc não-bloqueante| H["FileDebouncer<br/>(InFlightTracker & Coalescing)"]
         F --> H
         H -->|Janela de silêncio atingida| I["StabilityChecker<br/>(Retry contra ERROR_SHARING_VIOLATION)"]
@@ -37,19 +37,19 @@ flowchart TD
     end
 
     subgraph ETAPA_3["3. Pipeline de Snapshot & Deduplicação"]
-        J --> K["savevault-backup<br/>(hasher::hash_file - BLAKE3 Streaming 64KB)"]
-        K --> L{"savevault-db<br/>(Hash idêntico ao FilesRepo?)"}
+        J --> K["checkpoint-backup<br/>(hasher::hash_file - BLAKE3 Streaming 64KB)"]
+        K --> L{"checkpoint-db<br/>(Hash idêntico ao FilesRepo?)"}
         L -- "Sim (Inalterado)" --> M["Descarte Silencioso (No-op)"]
-        L -- "Não (Modificado)" --> N["savevault-backup<br/>(SnapshotManager: latest & daily)"]
-        N --> O[("savevault-db Transação ACID<br/>1. FilesRepo upsert<br/>2. BackupsRepo insert vN+1<br/>3. Prune versões antigas<br/>4. SyncQueueRepo enqueue")]
+        L -- "Não (Modificado)" --> N["checkpoint-backup<br/>(SnapshotManager: latest & daily)"]
+        N --> O[("checkpoint-db Transação ACID<br/>1. FilesRepo upsert<br/>2. BackupsRepo insert vN+1<br/>3. Prune versões antigas<br/>4. SyncQueueRepo enqueue")]
     end
 
     subgraph ETAPA_4["4. Sincronização em Nuvem & Disaster Recovery"]
-        O -.->|Tarefas pendentes status='pending'| P["savevault-sync<br/>(SyncEngine::process_queue_unlocked)"]
-        P -->|Libera lock do SQLite durante I/O| Q["savevault-cloud<br/>(CloudProvider: LocalFolder / GDrive / OneDrive)"]
+        O -.->|Tarefas pendentes status='pending'| P["checkpoint-sync<br/>(SyncEngine::process_queue_unlocked)"]
+        P -->|Libera lock do SQLite durante I/O| Q["checkpoint-cloud<br/>(CloudProvider: LocalFolder / GDrive / OneDrive)"]
         Q -->|Upload multipart com sucesso| R["Retorna identificador remoto (drive_file_id)"]
-        R --> S[("savevault-db Transação ACID<br/>1. BackupsRepo: status='synced', drive_file_id<br/>2. SyncQueueRepo: delete item")]
-        S --> T["savevault-cloud<br/>(Atualiza savevault_manifest.json central)"]
+        R --> S[("checkpoint-db Transação ACID<br/>1. BackupsRepo: status='synced', drive_file_id<br/>2. SyncQueueRepo: delete item")]
+        S --> T["checkpoint-cloud<br/>(Atualiza savevault_manifest.json central)"]
     end
 ```
 

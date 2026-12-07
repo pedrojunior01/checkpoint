@@ -9,7 +9,7 @@ Este documento detalha a camada de interface desktop do **checkpoint**, baseada 
 O **checkpoint** opta por uma abordagem de **altíssimo desempenho e zero overhead**, dispensando NodeJS, React, Electron ou bundlers pesados em tempo de execução:
 
 ```
-crates/savevault-app/ui/frontend/
+crates/checkpoint-app/ui/frontend/
 ├── index.html   # Estrutura semântica (Titlebar, Sidebar, Abas, Modais, Toasts)
 ├── style.css    # Design System (~1000 linhas de CSS puro com variáveis modernas)
 └── app.js       # Controlador Vanilla JS (ES6+) que gerencia estado e chamadas IPC

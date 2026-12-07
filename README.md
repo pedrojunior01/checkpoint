@@ -44,10 +44,10 @@ git clone https://github.com/pedrojunior01/checkpoint.git
 cd checkpoint
 
 # Run desktop app (default feature: desktop)
-cargo run -p savevault-app
+cargo run -p checkpoint-app
 
 # Build optimized standalone executable (target\release\checkpoint.exe)
-cargo build -p savevault-app --release
+cargo build -p checkpoint-app --release
 
 # Run test suite
 cargo test --workspace
@@ -67,8 +67,8 @@ checkpoint restore <snapshot-id>
 To build or run without the desktop GUI:
 
 ```powershell
-cargo run -p savevault-app --no-default-features
-cargo run -p savevault-app --bin scan_report
+cargo run -p checkpoint-app --no-default-features
+cargo run -p checkpoint-app --bin scan_report
 ```
 
 ## Workspace Layout
@@ -76,14 +76,14 @@ cargo run -p savevault-app --bin scan_report
 ```text
 checkpoint/
 ├── crates/
-│   ├── savevault-core/       # Domain models, config, Windows path normalization, autostart
-│   ├── savevault-db/         # Bundled SQLite (WAL mode) and schema migrations
-│   ├── savevault-discovery/  # Store/emulator detectors, Ludusavi manifest cache, heuristics
-│   ├── savevault-monitor/    # Filesystem watcher, debouncer, and noise filtering
-│   ├── savevault-backup/     # Streaming BLAKE3 hashing, snapshot storage, safe restore
-│   ├── savevault-cloud/      # Cloud sync folder detection, Google Drive / OneDrive OAuth (PKCE)
-│   ├── savevault-sync/       # Transactional async sync queue with backoff
-│   └── savevault-app/        # Desktop app (Tauri v2), IPC commands, CLI, scan_report
+│   ├── checkpoint-core/       # Domain models, config, Windows path normalization, autostart
+│   ├── checkpoint-db/         # Bundled SQLite (WAL mode) and schema migrations
+│   ├── checkpoint-discovery/  # Store/emulator detectors, Ludusavi manifest cache, heuristics
+│   ├── checkpoint-monitor/    # Filesystem watcher, debouncer, and noise filtering
+│   ├── checkpoint-backup/     # Streaming BLAKE3 hashing, snapshot storage, safe restore
+│   ├── checkpoint-cloud/      # Cloud sync folder detection, Google Drive / OneDrive OAuth (PKCE)
+│   ├── checkpoint-sync/       # Transactional async sync queue with backoff
+│   └── checkpoint-app/        # Desktop app (Tauri v2), IPC commands, CLI, scan_report
 ├── docs/                     # Architecture, database schema, IPC contract, developer guide
 ├── installer/                # Inno Setup script (checkpoint.iss)
 └── scripts/                  # Release packaging script (package-release.ps1)

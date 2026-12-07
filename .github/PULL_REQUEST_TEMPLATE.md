@@ -19,7 +19,7 @@ Fixes #(issue)
 Describe how you tested these changes:
 - [ ] Ran `cargo test --workspace` (all tests passing)
 - [ ] Ran `cargo clippy --workspace` (no warnings)
-- [ ] Tested desktop UI manually with `cargo run -p savevault-app`
+- [ ] Tested desktop UI manually with `cargo run -p checkpoint-app`
 - [ ] Tested with specific games (list below):
 
 ---

@@ -23,7 +23,7 @@ Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "[1/5] Compilando binario release otimizado..." -ForegroundColor Yellow
 Set-Location $RootDir
-cargo build --package savevault-app --release
+cargo build --package checkpoint-app --release
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Falha na compilacao do release."
 }

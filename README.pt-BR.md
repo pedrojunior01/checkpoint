@@ -44,10 +44,10 @@ git clone https://github.com/pedrojunior01/checkpoint.git
 cd checkpoint
 
 # Executar a interface desktop (feature padrão: desktop)
-cargo run -p savevault-app
+cargo run -p checkpoint-app
 
 # Compilar binário release otimizado (target\release\checkpoint.exe)
-cargo build -p savevault-app --release
+cargo build -p checkpoint-app --release
 
 # Rodar a suíte de testes
 cargo test --workspace
@@ -67,8 +67,8 @@ checkpoint restore <id-do-snapshot>
 Para compilar ou rodar sem a interface gráfica:
 
 ```powershell
-cargo run -p savevault-app --no-default-features
-cargo run -p savevault-app --bin scan_report
+cargo run -p checkpoint-app --no-default-features
+cargo run -p checkpoint-app --bin scan_report
 ```
 
 ## Estrutura do Workspace
@@ -76,14 +76,14 @@ cargo run -p savevault-app --bin scan_report
 ```text
 checkpoint/
 ├── crates/
-│   ├── savevault-core/       # Modelos de domínio, configuração, caminhos Windows e autostart
-│   ├── savevault-db/         # SQLite embarcado (modo WAL) e migrações
-│   ├── savevault-discovery/  # Detectores de lojas/emuladores, cache Ludusavi e heurísticas
-│   ├── savevault-monitor/    # Watcher de sistema de arquivos, debounce e filtro de ruído
-│   ├── savevault-backup/     # Hash BLAKE3 em streaming, snapshots e restauração segura
-│   ├── savevault-cloud/      # Detecção de pastas na nuvem e OAuth 2.0 (PKCE) para Drive/OneDrive
-│   ├── savevault-sync/       # Fila assíncrona transacional de sincronização com backoff
-│   └── savevault-app/        # App desktop (Tauri v2), comandos IPC, CLI e scan_report
+│   ├── checkpoint-core/       # Modelos de domínio, configuração, caminhos Windows e autostart
+│   ├── checkpoint-db/         # SQLite embarcado (modo WAL) e migrações
+│   ├── checkpoint-discovery/  # Detectores de lojas/emuladores, cache Ludusavi e heurísticas
+│   ├── checkpoint-monitor/    # Watcher de sistema de arquivos, debounce e filtro de ruído
+│   ├── checkpoint-backup/     # Hash BLAKE3 em streaming, snapshots e restauração segura
+│   ├── checkpoint-cloud/      # Detecção de pastas na nuvem e OAuth 2.0 (PKCE) para Drive/OneDrive
+│   ├── checkpoint-sync/       # Fila assíncrona transacional de sincronização com backoff
+│   └── checkpoint-app/        # App desktop (Tauri v2), comandos IPC, CLI e scan_report
 ├── docs/                     # Arquitetura, esquema do banco, contrato IPC e guia de dev
 ├── installer/                # Script do Inno Setup (checkpoint.iss)
 └── scripts/                  # Script de empacotamento de release (package-release.ps1)

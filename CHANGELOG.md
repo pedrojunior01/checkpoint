@@ -14,9 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Automated frontend-to-backend IPC contract tests (`tests/ipc_contract.rs`) verifying all `invoke(...)` calls exist in `tauri::generate_handler!` and enforcing CSP compliance (no inline event handlers).
 
 ### Changed
+- Renamed all 8 workspace crates from `savevault-*` to `checkpoint-*` (`checkpoint-core`, `checkpoint-db`, `checkpoint-discovery`, `checkpoint-backup`, `checkpoint-monitor`, `checkpoint-sync`, `checkpoint-cloud`, `checkpoint-app`) while preserving full backward compatibility with legacy data files (`savevault.db`, `savevault_manifest.json`, `.savevault_safety_*`, and `%APPDATA%\SaveVault` migration).
 - Redesigned the **Atividade (Histórico de Backups)** tab into compact single-line rows grouped by day (`Hoje`, `Ontem`, date), with real-time text search, stripped SteamID64 prefixes (full path on hover tooltip), unified filter toolbar, and 40-item pagination.
 - Replaced the sidebar ticket icon on the **Jogos** tab with a gamepad icon.
-- Hardened `savevault-monitor` (`watcher.rs`, `debouncer.rs`) to recover safely from poisoned mutex locks instead of panicking.
+- Hardened `checkpoint-monitor` (`watcher.rs`, `debouncer.rs`) to recover safely from poisoned mutex locks instead of panicking.
 - Updated `SECURITY.md` (supported `1.x` versions and updater security model) and synchronized metrics across `docs/` and `CONTRIBUTING.md` (260 workspace tests, 36 IPC commands).
 
 ### Security

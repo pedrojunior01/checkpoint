@@ -532,6 +532,157 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "checkpoint-app"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "checkpoint-backup",
+ "checkpoint-cloud",
+ "checkpoint-core",
+ "checkpoint-db",
+ "checkpoint-discovery",
+ "checkpoint-monitor",
+ "checkpoint-sync",
+ "chrono",
+ "dotenvy",
+ "reqwest 0.12.28",
+ "rfd",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "toml 0.8.23",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "windows-sys 0.52.0",
+ "winrt-notification",
+]
+
+[[package]]
+name = "checkpoint-backup"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "checkpoint-core",
+ "chrono",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "checkpoint-cloud"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "base64 0.22.1",
+ "keyring",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "checkpoint-core"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 1.0.69",
+ "toml 0.8.23",
+ "uuid",
+ "winreg 0.52.0",
+]
+
+[[package]]
+name = "checkpoint-db"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "checkpoint-core",
+ "chrono",
+ "rusqlite",
+ "serde",
+ "thiserror 1.0.69",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "checkpoint-discovery"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "checkpoint-core",
+ "chrono",
+ "glob",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "uuid",
+ "walkdir",
+ "winreg 0.52.0",
+]
+
+[[package]]
+name = "checkpoint-monitor"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "checkpoint-core",
+ "notify",
+ "tempfile",
+ "thiserror 1.0.69",
+ "tokio",
+ "tracing",
+ "uuid",
+ "walkdir",
+]
+
+[[package]]
+name = "checkpoint-sync"
+version = "1.1.0-beta.1"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "checkpoint-backup",
+ "checkpoint-cloud",
+ "checkpoint-core",
+ "checkpoint-db",
+ "chrono",
+ "rusqlite",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "chrono"
 version = "0.4.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3466,157 +3617,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
 dependencies = [
  "winapi-util",
-]
-
-[[package]]
-name = "savevault-app"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "async-trait",
- "chrono",
- "dotenvy",
- "reqwest 0.12.28",
- "rfd",
- "rusqlite",
- "savevault-backup",
- "savevault-cloud",
- "savevault-core",
- "savevault-db",
- "savevault-discovery",
- "savevault-monitor",
- "savevault-sync",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "toml 0.8.23",
- "tracing",
- "tracing-subscriber",
- "uuid",
- "windows-sys 0.52.0",
- "winrt-notification",
-]
-
-[[package]]
-name = "savevault-backup"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "blake3",
- "chrono",
- "savevault-core",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "savevault-cloud"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "async-trait",
- "base64 0.22.1",
- "keyring",
- "reqwest 0.12.28",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "savevault-core"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "chrono",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 1.0.69",
- "toml 0.8.23",
- "uuid",
- "winreg 0.52.0",
-]
-
-[[package]]
-name = "savevault-db"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "chrono",
- "rusqlite",
- "savevault-core",
- "serde",
- "thiserror 1.0.69",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "savevault-discovery"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "chrono",
- "glob",
- "reqwest 0.12.28",
- "savevault-core",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
- "uuid",
- "walkdir",
- "winreg 0.52.0",
-]
-
-[[package]]
-name = "savevault-monitor"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "notify",
- "savevault-core",
- "tempfile",
- "thiserror 1.0.69",
- "tokio",
- "tracing",
- "uuid",
- "walkdir",
-]
-
-[[package]]
-name = "savevault-sync"
-version = "1.1.0-beta.1"
-dependencies = [
- "anyhow",
- "async-trait",
- "chrono",
- "rusqlite",
- "savevault-backup",
- "savevault-cloud",
- "savevault-core",
- "savevault-db",
- "tempfile",
- "tokio",
- "tracing",
- "uuid",
 ]
 
 [[package]]
