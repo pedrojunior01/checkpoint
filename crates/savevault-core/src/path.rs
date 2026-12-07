@@ -173,8 +173,129 @@ pub fn is_internal_savevault_file(path: &Path) -> bool {
     filename.contains(".checkpoint_safety_")
         || filename.contains(".savevault_safety_")
         || filename.contains(".restore_tmp_")
+        || filename.contains(".cloud_tmp_")
         || filename.ends_with(".tmp")
         || filename.ends_with(".crswap")
+}
+
+/// Converte um caminho absoluto Windows em formato portátil usando marcadores de perfil
+/// (`%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%`), testando do mais específico ao mais geral.
+pub fn to_portable_windows_path(raw: &str) -> String {
+    let local_app_data = std::env::var("LOCALAPPDATA").ok();
+    let app_data = std::env::var("APPDATA").ok();
+    let user_profile = std::env::var("USERPROFILE").ok();
+    to_portable_windows_path_with_env(
+        raw,
+        local_app_data.as_deref(),
+        app_data.as_deref(),
+        user_profile.as_deref(),
+    )
+}
+
+/// Versão determinística de `to_portable_windows_path` (recebe as variáveis explicitamente para testes).
+pub fn to_portable_windows_path_with_env(
+    raw: &str,
+    local_app_data: Option<&str>,
+    app_data: Option<&str>,
+    user_profile: Option<&str>,
+) -> String {
+    let raw_norm = raw.replace('/', "\\");
+    let raw_lower = raw_norm.to_ascii_lowercase();
+
+    let candidates: [(&str, Option<&str>); 3] = [
+        ("LOCALAPPDATA", local_app_data),
+        ("APPDATA", app_data),
+        ("USERPROFILE", user_profile),
+    ];
+
+    for (var_name, base_opt) in candidates {
+        if let Some(base) = base_opt {
+            let base_trim = base.replace('/', "\\");
+            let base_trim = base_trim.trim_end_matches('\\');
+            if base_trim.is_empty() {
+                continue;
+            }
+            let base_lower = base_trim.to_ascii_lowercase();
+            if raw_lower == base_lower {
+                return format!("%{}%", var_name);
+            }
+            if raw_lower.starts_with(&base_lower) {
+                let rest = &raw_norm[base_trim.len()..];
+                if rest.starts_with('\\') {
+                    return format!("%{}%{}", var_name, rest);
+                }
+            }
+        }
+    }
+
+    raw.to_string()
+}
+
+/// Expande marcadores portáteis (`%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%`) para o PC atual.
+/// Também remapeia manifestos legados que gravaram caminhos absolutos de outro usuário Windows
+/// (`C:\Users\<OutroUsuario>\...`) para o `%USERPROFILE%` atual.
+pub fn expand_portable_windows_path(raw: &str) -> String {
+    let local_app_data = std::env::var("LOCALAPPDATA").ok();
+    let app_data = std::env::var("APPDATA").ok();
+    let user_profile = std::env::var("USERPROFILE").ok();
+    expand_portable_windows_path_with_env(
+        raw,
+        local_app_data.as_deref(),
+        app_data.as_deref(),
+        user_profile.as_deref(),
+    )
+}
+
+/// Versão determinística de `expand_portable_windows_path` (para testes sem mutar env global).
+pub fn expand_portable_windows_path_with_env(
+    raw: &str,
+    local_app_data: Option<&str>,
+    app_data: Option<&str>,
+    user_profile: Option<&str>,
+) -> String {
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+
+    let markers: [(&str, Option<&str>); 3] = [
+        ("%localappdata%", local_app_data),
+        ("%appdata%", app_data),
+        ("%userprofile%", user_profile),
+    ];
+
+    for (marker, target_opt) in markers {
+        if lower.starts_with(marker) {
+            if let Some(target) = target_opt {
+                let base = target.trim_end_matches(['\\', '/']);
+                let rest = &trimmed[marker.len()..];
+                return format!("{}{}", base, rest);
+            }
+        }
+    }
+
+    // Fallback para manifestos legados com caminho absoluto de outro usuário:
+    // ex.: C:\Users\Ana\Saved Games\... -> C:\Users\Bruno\Saved Games\...
+    if let Some(current_profile) = user_profile {
+        let norm = trimmed.replace('/', "\\");
+        let bytes = norm.as_bytes();
+        if bytes.len() > 10
+            && bytes[0].is_ascii_alphabetic()
+            && bytes[1] == b':'
+            && norm[2..].to_ascii_lowercase().starts_with("\\users\\")
+        {
+            let after_users = &norm[9..];
+            if let Some(slash_idx) = after_users.find('\\') {
+                let old_profile_prefix = &norm[..9 + slash_idx];
+                let rest = &norm[9 + slash_idx..];
+                let cur_trim = current_profile.replace('/', "\\");
+                let cur_trim = cur_trim.trim_end_matches('\\');
+                if !old_profile_prefix.eq_ignore_ascii_case(cur_trim) {
+                    return format!("{}{}", cur_trim, rest);
+                }
+            }
+        }
+    }
+
+    raw.to_string()
 }
 
 /// Determina se o nome de um diretório dentro de um local de save deve ser ignorado.
@@ -371,5 +492,70 @@ mod tests {
         )));
         assert!(!is_ignored_relative_save_path(Path::new(r"slot1.sav")));
         assert!(!is_ignored_relative_save_path(Path::new(r"data.bin")));
+        assert!(is_internal_savevault_file(Path::new(
+            r"save.cloud_tmp_abcdef1234"
+        )));
+    }
+
+    #[test]
+    fn test_portable_windows_path_roundtrip_across_users() {
+        // PC da Ana grava o manifesto
+        let ana_local = Some(r"C:\Users\Ana\AppData\Local");
+        let ana_roaming = Some(r"C:\Users\Ana\AppData\Roaming");
+        let ana_profile = Some(r"C:\Users\Ana");
+
+        let p1 = to_portable_windows_path_with_env(
+            r"C:\Users\Ana\AppData\Local\GameA\Saves",
+            ana_local,
+            ana_roaming,
+            ana_profile,
+        );
+        assert_eq!(p1, r"%LOCALAPPDATA%\GameA\Saves");
+
+        let p2 = to_portable_windows_path_with_env(
+            r"C:\Users\Ana\Saved Games\Cyberpunk 2077",
+            ana_local,
+            ana_roaming,
+            ana_profile,
+        );
+        assert_eq!(p2, r"%USERPROFILE%\Saved Games\Cyberpunk 2077");
+
+        // Caminho fora do perfil fica intacto
+        let p3 = to_portable_windows_path_with_env(
+            r"D:\Games\Saves\HollowKnight",
+            ana_local,
+            ana_roaming,
+            ana_profile,
+        );
+        assert_eq!(p3, r"D:\Games\Saves\HollowKnight");
+
+        // PC do Bruno restaura o manifesto
+        let bruno_local = Some(r"C:\Users\Bruno\AppData\Local");
+        let bruno_roaming = Some(r"C:\Users\Bruno\AppData\Roaming");
+        let bruno_profile = Some(r"C:\Users\Bruno");
+
+        assert_eq!(
+            expand_portable_windows_path_with_env(&p1, bruno_local, bruno_roaming, bruno_profile),
+            r"C:\Users\Bruno\AppData\Local\GameA\Saves"
+        );
+        assert_eq!(
+            expand_portable_windows_path_with_env(&p2, bruno_local, bruno_roaming, bruno_profile),
+            r"C:\Users\Bruno\Saved Games\Cyberpunk 2077"
+        );
+        assert_eq!(
+            expand_portable_windows_path_with_env(&p3, bruno_local, bruno_roaming, bruno_profile),
+            r"D:\Games\Saves\HollowKnight"
+        );
+
+        // Manifesto legado com caminho absoluto da Ana é remapeado para Bruno
+        assert_eq!(
+            expand_portable_windows_path_with_env(
+                r"C:\Users\Ana\AppData\LocalLow\TheGameKitchen\Blasphemous",
+                bruno_local,
+                bruno_roaming,
+                bruno_profile
+            ),
+            r"C:\Users\Bruno\AppData\LocalLow\TheGameKitchen\Blasphemous"
+        );
     }
 }

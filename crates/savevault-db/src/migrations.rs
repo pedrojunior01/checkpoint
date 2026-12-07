@@ -46,6 +46,7 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ("004_backups_drive_file_id", MIGRATION_004),
     ("005_games_unique_name_platform", MIGRATION_005),
     ("006_ignored_locations", MIGRATION_006),
+    ("007_backups_content_hash", MIGRATION_007),
 ];
 
 const MIGRATION_001: &str = "
@@ -165,4 +166,9 @@ CREATE TABLE IF NOT EXISTS ignored_locations (
     created_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ignored_locations_path ON ignored_locations(path COLLATE NOCASE);
+";
+
+const MIGRATION_007: &str = "
+ALTER TABLE backups ADD COLUMN content_hash TEXT;
+CREATE INDEX IF NOT EXISTS idx_backups_content_hash ON backups(content_hash);
 ";

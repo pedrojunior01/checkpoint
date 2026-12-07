@@ -171,7 +171,7 @@ pub async fn handle_stable_event(
         .unwrap_or_else(|_| ("Desconhecido".to_string(), None));
 
     let snapshot_manager = SnapshotManager::new(backup_root.to_path_buf(), max_versions);
-    let backup = snapshot_manager
+    let mut backup = snapshot_manager
         .create_snapshot_in_location(
             file_id,
             &game_name,
@@ -181,10 +181,32 @@ pub async fn handle_stable_event(
         )
         .await?;
 
+    // Armazena cópia física imutável endereçada por hash BLAKE3 (permite restaurar qualquer versão real)
+    snapshot_manager
+        .store_content_object(&game_name, &event.path, &hash)
+        .await?;
+    backup.content_hash = Some(hash.clone());
+
     let (item, pruned_backups) =
         persist_snapshot_and_sync(conn, file_id, event, hash, &backup, max_versions)?;
 
+    let backups_repo = BackupsRepo::new(conn);
     for pruned in pruned_backups {
+        if let Some(ref pruned_hash) = pruned.content_hash {
+            if backups_repo.count_by_content_hash(pruned_hash).unwrap_or(1) == 0 {
+                if let Err(e) = snapshot_manager
+                    .remove_content_object(&game_name, pruned_hash)
+                    .await
+                {
+                    tracing::warn!(
+                        "Falha ao remover objeto imutável {} da versão {}: {}",
+                        pruned_hash,
+                        pruned.version,
+                        e
+                    );
+                }
+            }
+        }
         if let Err(e) = snapshot_manager
             .remove_snapshot_version(file_id, &game_name, pruned.version)
             .await
@@ -248,7 +270,7 @@ pub async fn process_file(
     };
 
     let snapshot_manager = SnapshotManager::new(backup_root.to_path_buf(), max_versions);
-    let backup = snapshot_manager
+    let mut backup = snapshot_manager
         .create_snapshot_in_location(
             file_id,
             &game_name,
@@ -258,12 +280,39 @@ pub async fn process_file(
         )
         .await?;
 
+    snapshot_manager
+        .store_content_object(&game_name, &event.path, &hash)
+        .await?;
+    backup.content_hash = Some(hash.clone());
+
     let (item, pruned_backups) = {
         let conn = db.lock().await;
         persist_snapshot_and_sync(&conn, file_id, event, hash, &backup, max_versions)?
     };
 
     for pruned in pruned_backups {
+        if let Some(ref pruned_hash) = pruned.content_hash {
+            let still_referenced = {
+                let conn = db.lock().await;
+                BackupsRepo::new(&conn)
+                    .count_by_content_hash(pruned_hash)
+                    .unwrap_or(1)
+                    > 0
+            };
+            if !still_referenced {
+                if let Err(e) = snapshot_manager
+                    .remove_content_object(&game_name, pruned_hash)
+                    .await
+                {
+                    tracing::warn!(
+                        "Falha ao remover objeto imutável {} da versão {}: {}",
+                        pruned_hash,
+                        pruned.version,
+                        e
+                    );
+                }
+            }
+        }
         if let Err(e) = snapshot_manager
             .remove_snapshot_version(file_id, &game_name, pruned.version)
             .await

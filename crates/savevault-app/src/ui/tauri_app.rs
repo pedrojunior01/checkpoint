@@ -580,19 +580,8 @@ pub fn run_tauri_app(state: Arc<DevUiState>) -> anyhow::Result<()> {
                     .build(app)?;
             }
 
-            // Limpeza inicial retardada (após renderização do WebView2) e ciclo periódico em background
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
-                trim_process_memory();
-
-                let mut interval = tokio::time::interval(std::time::Duration::from_secs(30));
-                loop {
-                    interval.tick().await;
-                    trim_process_memory();
-                }
-            });
-
-            trim_process_memory();
+            // O trim de memória agora ocorre apenas quando o usuário minimiza ou oculta a janela
+            // para a bandeja (evitando page faults periódicos a cada 30s com o app em uso).
 
             Ok(())
         })

@@ -721,6 +721,7 @@ mod tests {
                 version: v,
                 cloud_path: None,
                 drive_file_id: None,
+                content_hash: None,
                 sync_status: SyncStatus::Pending,
                 created_at: Utc::now(),
             };
@@ -770,6 +771,7 @@ mod tests {
                 version: v,
                 cloud_path: None,
                 drive_file_id: None,
+                content_hash: None,
                 sync_status: SyncStatus::Pending,
                 created_at: Utc::now(),
             };
@@ -824,6 +826,7 @@ mod tests {
                 version: v,
                 cloud_path: None,
                 drive_file_id: None,
+                content_hash: None,
                 sync_status: SyncStatus::Pending,
                 created_at: Utc::now(),
             };
@@ -892,6 +895,7 @@ mod tests {
             version: 1,
             cloud_path: Some("cloud/v1.sav".into()),
             drive_file_id: Some("drive_file_id_alpha_999".into()),
+            content_hash: None,
             sync_status: SyncStatus::Synced,
             created_at: Utc::now(),
         };
@@ -904,6 +908,7 @@ mod tests {
             version: 2,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -916,6 +921,7 @@ mod tests {
             version: 3,
             cloud_path: Some("cloud/v3.sav".into()),
             drive_file_id: Some("drive_file_id_beta_888".into()),
+            content_hash: None,
             sync_status: SyncStatus::Synced,
             created_at: Utc::now(),
         };
@@ -985,6 +991,7 @@ mod tests {
             version: 1,
             cloud_path: Some("cloud/offline.sav".into()),
             drive_file_id: Some("drive_offline_token_123".into()),
+            content_hash: None,
             sync_status: SyncStatus::Synced,
             created_at: Utc::now(),
         };
@@ -996,6 +1003,7 @@ mod tests {
             version: 2,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1061,6 +1069,7 @@ mod tests {
             version: 1,
             cloud_path: Some("cloud/crash_test.sav".into()),
             drive_file_id: Some("drive_crash_protection_id".into()),
+            content_hash: None,
             sync_status: SyncStatus::Synced,
             created_at: Utc::now(),
         };
@@ -1127,6 +1136,7 @@ mod tests {
             version: 1,
             cloud_path: Some("cloud/active.sav".into()),
             drive_file_id: Some("drive_id_active".into()),
+            content_hash: None,
             sync_status: SyncStatus::Synced,
             created_at: Utc::now(),
         };
@@ -1177,6 +1187,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1224,6 +1235,7 @@ mod tests {
             version: 1,
             cloud_path: Some("cloud/path/v1".into()),
             drive_file_id: Some("drive_id_abc123".into()),
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1279,6 +1291,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1336,6 +1349,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };

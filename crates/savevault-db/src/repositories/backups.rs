@@ -15,14 +15,15 @@ impl<'a> BackupsRepo<'a> {
 
     pub fn insert(&self, backup: &Backup) -> Result<()> {
         self.conn.execute(
-            "INSERT INTO backups (id, file_id, version, cloud_path, drive_file_id, sync_status, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO backups (id, file_id, version, cloud_path, drive_file_id, content_hash, sync_status, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 backup.id.to_string(),
                 backup.file_id.to_string(),
                 backup.version as i64,
                 backup.cloud_path,
                 backup.drive_file_id,
+                backup.content_hash,
                 sync_status_to_str(&backup.sync_status),
                 backup.created_at.to_rfc3339(),
             ],
@@ -32,7 +33,7 @@ impl<'a> BackupsRepo<'a> {
 
     pub fn list_by_file(&self, file_id: Uuid) -> Result<Vec<Backup>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, file_id, version, cloud_path, drive_file_id, sync_status, created_at
+            "SELECT id, file_id, version, cloud_path, drive_file_id, content_hash, sync_status, created_at
              FROM backups WHERE file_id = ?1 ORDER BY version DESC",
         )?;
         let backups = stmt
@@ -44,11 +45,22 @@ impl<'a> BackupsRepo<'a> {
 
     pub fn find_by_id(&self, id: Uuid) -> Result<Option<Backup>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, file_id, version, cloud_path, drive_file_id, sync_status, created_at
+            "SELECT id, file_id, version, cloud_path, drive_file_id, content_hash, sync_status, created_at
              FROM backups WHERE id = ?1",
         )?;
         let mut rows = stmt.query_map(params![id.to_string()], row_to_backup)?;
         Ok(rows.next().transpose()?)
+    }
+
+    /// Conta quantos registros em `backups` ainda referenciam um determinado `content_hash`.
+    /// Usado na poda segura para garantir que objetos em `objects/` não sejam apagados enquanto em uso.
+    pub fn count_by_content_hash(&self, content_hash: &str) -> Result<usize> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM backups WHERE content_hash = ?1",
+            params![content_hash],
+            |row| row.get(0),
+        )?;
+        Ok(count.max(0) as usize)
     }
 
     pub fn prune_old_records(&self, days_to_keep: u32) -> Result<usize> {
@@ -108,7 +120,7 @@ impl<'a> BackupsRepo<'a> {
     ///   objeto remoto até que a deleção na nuvem seja confirmada pelo `SyncEngine`.
     pub fn prune_old_versions(&self, file_id: Uuid, keep: u32) -> Result<Vec<Backup>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, file_id, version, cloud_path, drive_file_id, sync_status, created_at
+            "SELECT id, file_id, version, cloud_path, drive_file_id, content_hash, sync_status, created_at
              FROM backups WHERE file_id = ?1 AND id NOT IN (
                  SELECT id FROM backups WHERE file_id = ?1 ORDER BY version DESC LIMIT ?2
              )",
@@ -165,14 +177,16 @@ fn row_to_backup(row: &rusqlite::Row) -> rusqlite::Result<Backup> {
     let version: i64 = row.get(2)?;
     let cloud_path: Option<String> = row.get(3)?;
     let drive_file_id: Option<String> = row.get(4)?;
-    let status_str: String = row.get(5)?;
-    let created_str: String = row.get(6)?;
+    let content_hash: Option<String> = row.get(5)?;
+    let status_str: String = row.get(6)?;
+    let created_str: String = row.get(7)?;
     Ok(Backup {
         id: Uuid::parse_str(&id).unwrap_or_else(|_| Uuid::new_v4()),
         file_id: Uuid::parse_str(&file_id).unwrap_or_else(|_| Uuid::new_v4()),
         version: version as u32,
         cloud_path,
         drive_file_id,
+        content_hash,
         sync_status: str_to_sync_status(&status_str),
         created_at: created_str
             .parse::<DateTime<Utc>>()

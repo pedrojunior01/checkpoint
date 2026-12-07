@@ -152,6 +152,9 @@ pub struct Backup {
     pub cloud_path: Option<String>,
     /// Identificador único remoto retornado pelo Google Drive (File ID opaco).
     pub drive_file_id: Option<String>,
+    /// Hash BLAKE3 do conteúdo imutável armazenado em `objects/<hash[..2]>/<hash>`.
+    #[serde(default)]
+    pub content_hash: Option<String>,
     pub created_at: DateTime<Utc>,
     pub sync_status: SyncStatus,
 }

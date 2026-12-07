@@ -321,3 +321,137 @@ async fn test_end_to_end_pipeline_deduplication_and_versioning() {
 
     watcher.shutdown().await;
 }
+
+#[tokio::test]
+async fn test_content_addressed_versions_restore_strict_daily_and_pruning() {
+    use savevault_app::restore::{restore_snapshot, RestoreError, RestoreRequest};
+    use savevault_backup::snapshot::SnapshotManager;
+    use savevault_monitor::events::{StableFileEvent, StableFileEventKind};
+
+    let save_dir = tempdir().unwrap();
+    let backup_dir = tempdir().unwrap();
+    let db = Database::open_in_memory().unwrap();
+
+    let game = Game::new("Versioned Quest", Platform::Steam, None, Confidence::High);
+    GamesRepo::new(&db.conn).insert(&game).unwrap();
+
+    let save_loc = SaveLocation::new(
+        game.id,
+        save_dir.path().to_path_buf(),
+        SaveLocationType::Directory,
+    );
+    SaveLocationsRepo::new(&db.conn).insert(&save_loc).unwrap();
+
+    let save_file = save_dir.path().join("slot0.sav");
+
+    // 1. Salva 3 conteúdos distintos (v1, v2, v3) com max_versions = 5
+    let payloads = [
+        b"SAVE_V1_ORIGINAL".as_slice(),
+        b"SAVE_V2_MIDGAME",
+        b"SAVE_V3_CORRUPTED",
+    ];
+    let mut created_backups = Vec::new();
+    for (idx, payload) in payloads.iter().enumerate() {
+        std::fs::write(&save_file, payload).unwrap();
+        let ev = StableFileEvent {
+            save_location_id: save_loc.id,
+            path: save_file.clone(),
+            kind: if idx == 0 {
+                StableFileEventKind::Created
+            } else {
+                StableFileEventKind::Modified
+            },
+            size_bytes: payload.len() as u64,
+            observed_at: std::time::SystemTime::now(),
+        };
+        let (backup, _) = handle_stable_event(&db.conn, &ev, backup_dir.path(), 5)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            backup.content_hash.is_some(),
+            "Backup v{} deve registrar content_hash",
+            idx + 1
+        );
+        created_backups.push(backup);
+    }
+
+    assert_eq!(std::fs::read(&save_file).unwrap(), b"SAVE_V3_CORRUPTED");
+
+    // 2. Restaura especificamente a VERSÃO 1 (deve restaurar SAVE_V1_ORIGINAL, não latest/v3!)
+    let v1_backup = &created_backups[0];
+    let report = restore_snapshot(
+        &db.conn,
+        backup_dir.path(),
+        &RestoreRequest {
+            snapshot_id: v1_backup.id,
+            expected_hash: None,
+            target_type: None,
+        },
+    )
+    .await
+    .expect("Restauração da versão 1 deve funcionar via objects/<hash>");
+
+    assert!(report.safety_backup_path.is_some());
+    assert_eq!(
+        std::fs::read(&save_file).unwrap(),
+        b"SAVE_V1_ORIGINAL",
+        "Conteúdo restaurado deve ser exatamente o da Versão 1"
+    );
+
+    // 3. Remove a pasta daily e pede target_type = "daily": DEVE retornar erro (sem fallback silencioso!)
+    let daily_dir = backup_dir.path().join("Versioned Quest").join("daily");
+    if daily_dir.exists() {
+        std::fs::remove_dir_all(&daily_dir).unwrap();
+    }
+    let daily_err = restore_snapshot(
+        &db.conn,
+        backup_dir.path(),
+        &RestoreRequest {
+            snapshot_id: created_backups[2].id,
+            expected_hash: None,
+            target_type: Some("daily".to_string()),
+        },
+    )
+    .await;
+    assert!(
+        matches!(daily_err, Err(RestoreError::PhysicalSnapshotMissing(_))),
+        "Pedir 'daily' sem cópia diária deve retornar PhysicalSnapshotMissing, obteve: {:?}",
+        daily_err
+    );
+
+    // 4. Testa poda com max_versions = 2: objeto da v1 (não referenciado) deve ser apagado,
+    // enquanto objeto da v4 permanece intacto
+    let mgr = SnapshotManager::new(backup_dir.path().to_path_buf(), 2);
+    let v1_obj = mgr.object_path(
+        "Versioned Quest",
+        v1_backup.content_hash.as_deref().unwrap(),
+    );
+    assert!(v1_obj.exists(), "Objeto v1 deve existir antes da poda");
+
+    std::fs::write(&save_file, b"SAVE_V4_FINAL").unwrap();
+    let ev4 = StableFileEvent {
+        save_location_id: save_loc.id,
+        path: save_file.clone(),
+        kind: StableFileEventKind::Modified,
+        size_bytes: b"SAVE_V4_FINAL".len() as u64,
+        observed_at: std::time::SystemTime::now(),
+    };
+    let (v4_backup, _) = handle_stable_event(&db.conn, &ev4, backup_dir.path(), 2)
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert!(
+        !v1_obj.exists(),
+        "Objeto da v1 sem referências no banco deve ter sido podado do disco"
+    );
+    let v4_obj = mgr.object_path(
+        "Versioned Quest",
+        v4_backup.content_hash.as_deref().unwrap(),
+    );
+    assert!(
+        v4_obj.exists(),
+        "Objeto da v4 ainda referenciado deve permanecer no disco"
+    );
+}

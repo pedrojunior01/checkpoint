@@ -173,6 +173,7 @@ fn create_test_hierarchy(
         version: 1,
         cloud_path: None,
         drive_file_id: None,
+        content_hash: None,
         sync_status: SyncStatus::Pending,
         created_at: Utc::now(),
     };

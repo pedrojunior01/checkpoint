@@ -91,11 +91,84 @@ impl SnapshotManager {
             version: next_version,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
 
         Ok(backup)
+    }
+
+    /// Retorna o caminho do objeto imutável endereçado por hash BLAKE3:
+    /// `<backup_root>/<safe_game>/objects/<hash[..2]>/<hash>`.
+    pub fn object_path(&self, game_name: &str, content_hash: &str) -> PathBuf {
+        let safe_game_name = sanitize_name(game_name);
+        let prefix = if content_hash.len() >= 2 {
+            &content_hash[..2]
+        } else {
+            "00"
+        };
+        self.backup_root
+            .join(safe_game_name)
+            .join("objects")
+            .join(prefix)
+            .join(content_hash)
+    }
+
+    /// Armazena uma cópia física imutável do arquivo em `objects/<hash[..2]>/<hash>`.
+    /// Se o objeto já existir (mesmo conteúdo), não duplica nem reescreve no disco.
+    pub async fn store_content_object(
+        &self,
+        game_name: &str,
+        source_path: &Path,
+        content_hash: &str,
+    ) -> Result<PathBuf> {
+        if content_hash.len() < 4 || !content_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            anyhow::bail!(
+                "Hash BLAKE3 inválido para objeto imutável: '{}'",
+                content_hash
+            );
+        }
+
+        let obj_path = self.object_path(game_name, content_hash);
+        if obj_path.exists() {
+            return Ok(obj_path);
+        }
+
+        if let Some(parent) = obj_path.parent() {
+            tokio::fs::create_dir_all(parent).await?;
+        }
+
+        let tmp_path = obj_path.with_extension(format!("tmp_{}", Uuid::new_v4().simple()));
+        if let Err(e) = tokio::fs::copy(source_path, &tmp_path).await {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err(e.into());
+        }
+
+        if let Err(e) = tokio::fs::rename(&tmp_path, &obj_path).await {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            // Em caso de corrida concorrente onde outro worker criou o mesmo objeto:
+            if obj_path.exists() {
+                return Ok(obj_path);
+            }
+            return Err(e.into());
+        }
+
+        debug!("Objeto imutável gravado: {}", obj_path.display());
+        Ok(obj_path)
+    }
+
+    /// Remove um objeto imutável em `objects/<hash[..2]>/<hash>` quando não houver mais referências no banco.
+    pub async fn remove_content_object(&self, game_name: &str, content_hash: &str) -> Result<()> {
+        if content_hash.len() < 4 || !content_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Ok(());
+        }
+        let obj_path = self.object_path(game_name, content_hash);
+        if obj_path.exists() {
+            tokio::fs::remove_file(&obj_path).await?;
+            debug!("Objeto imutável podado: {}", obj_path.display());
+        }
+        Ok(())
     }
 
     /// Restaura um backup para o caminho de destino.

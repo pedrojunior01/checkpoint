@@ -325,10 +325,18 @@ fn run_desktop_main(_args: Vec<String>) -> anyhow::Result<()> {
                     let _ = worker_task.start(worker_shutdown_rx).await;
                 });
 
-                // Servidor HTTP (fallback dev-ui e API)
-                let _ =
-                    savevault_app::start_dev_ui_server(state_bg.clone(), 4040, server_shutdown_rx)
-                        .await;
+                // Servidor HTTP DEV-UI desabilitado por padrão no modo desktop (Tauri usa IPC nativo).
+                // Pode ser habilitado explicitamente para depuração via CHECKPOINT_DEV_UI=1.
+                if std::env::var("CHECKPOINT_DEV_UI").ok().as_deref() == Some("1") {
+                    let _ = savevault_app::start_dev_ui_server(
+                        state_bg.clone(),
+                        4040,
+                        server_shutdown_rx,
+                    )
+                    .await;
+                } else {
+                    drop(server_shutdown_rx);
+                }
 
                 // Watcher + Pipeline com notificação instantânea para o SyncWorker
                 let file_access = Arc::new(savevault_monitor::file_access::OsFileAccess);

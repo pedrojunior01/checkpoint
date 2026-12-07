@@ -647,7 +647,7 @@ impl<P: CloudProvider> SyncEngine<P> {
             let entry = savevault_cloud::CloudManifestEntry {
                 game_name,
                 platform,
-                save_location_path: loc_path,
+                save_location_path: savevault_core::path::to_portable_windows_path(&loc_path),
                 relative_file_path: rel_file,
                 file_hash: hash,
                 version,

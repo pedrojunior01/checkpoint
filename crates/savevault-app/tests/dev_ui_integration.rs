@@ -47,19 +47,57 @@ async fn http_get(addr: SocketAddr, path: &str) -> (u16, String) {
     (status, body)
 }
 
-/// Helper para requisições HTTP POST na DEV-UI.
+/// Helper para extrair o token de sessão embutido no HTML da DEV-UI.
+async fn fetch_session_token(addr: SocketAddr) -> String {
+    let (status, html) = http_get(addr, "/").await;
+    assert_eq!(status, 200);
+    let marker = r#"name="checkpoint-token" content=""#;
+    let start = html
+        .find(marker)
+        .expect("Meta tag checkpoint-token não encontrada no HTML")
+        + marker.len();
+    let end = html[start..].find('"').unwrap() + start;
+    html[start..end].to_string()
+}
+
+/// Helper para requisições HTTP POST autenticadas na DEV-UI.
 async fn http_post(addr: SocketAddr, path: &str, json_body: &str) -> (u16, String) {
+    let token = fetch_session_token(addr).await;
     let mut stream = TcpStream::connect(addr)
         .await
         .expect("Falha ao conectar no servidor DEV-UI");
     let req = format!(
-        "POST {} HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "POST {} HTTP/1.1\r\nHost: {}\r\nX-Checkpoint-Token: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
         path,
         addr,
+        token,
         json_body.len(),
         json_body
     );
     stream.write_all(req.as_bytes()).await.unwrap();
+    let mut resp = String::new();
+    stream.read_to_string(&mut resp).await.unwrap();
+
+    let status = resp
+        .lines()
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .nth(1)
+        .unwrap()
+        .parse::<u16>()
+        .unwrap();
+
+    let body = resp.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
+    (status, body)
+}
+
+/// Helper para requisições brutas customizadas (para testar segurança de Origin/Host/Token).
+async fn http_raw(addr: SocketAddr, raw_req: &str) -> (u16, String) {
+    let mut stream = TcpStream::connect(addr)
+        .await
+        .expect("Falha ao conectar no servidor DEV-UI");
+    stream.write_all(raw_req.as_bytes()).await.unwrap();
     let mut resp = String::new();
     stream.read_to_string(&mut resp).await.unwrap();
 
@@ -382,4 +420,81 @@ async fn test_dev_ui_http_server_endpoints_and_shutdown() {
     let _ = shutdown_tx.send(true);
     let server_res = tokio::time::timeout(Duration::from_secs(3), server_handle).await;
     assert!(server_res.is_ok(), "Servidor demorou para encerrar");
+}
+
+#[tokio::test]
+async fn test_dev_ui_security_origin_host_and_token_enforcement() {
+    let temp_root = tempdir().unwrap();
+    let db_path = temp_root.path().join("vault_sec.db");
+    let db = Database::open(&db_path).unwrap();
+    let backup_dir = temp_root.path().join("backups");
+    std::fs::create_dir_all(&backup_dir).unwrap();
+
+    let state = Arc::new(DevUiState::new(
+        Arc::new(Mutex::new(db.conn)),
+        db_path,
+        backup_dir,
+        None,
+        Duration::from_secs(30),
+    ));
+
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    let (addr, server_handle) = start_dev_ui_server(state.clone(), 0, shutdown_rx)
+        .await
+        .expect("Falha ao iniciar servidor DEV-UI");
+    let port = addr.port();
+
+    // 1. Origens falsas / prefix-spoofing devem receber 403
+    for bad_origin in [
+        "http://evil.com",
+        "http://localhost.evil.com",
+        "http://127.0.0.1.nip.io",
+        "http://localhostattacker.net",
+        &format!("http://127.0.0.1:{}", port.wrapping_add(1)),
+    ] {
+        let req = format!(
+            "GET /api/dashboard HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: {}\r\nConnection: close\r\n\r\n",
+            port, bad_origin
+        );
+        let (status, _) = http_raw(addr, &req).await;
+        assert_eq!(status, 403, "Origin '{}' deveria ser bloqueada", bad_origin);
+    }
+
+    // 2. Host inválido (DNS rebinding) ou ausente deve receber 403
+    let rebind_req = format!(
+        "GET /api/dashboard HTTP/1.1\r\nHost: localhost.evil.com:{}\r\nConnection: close\r\n\r\n",
+        port
+    );
+    let (status, _) = http_raw(addr, &rebind_req).await;
+    assert_eq!(status, 403, "Host de DNS rebinding deveria ser bloqueado");
+
+    let no_host_req = "GET /api/dashboard HTTP/1.1\r\nConnection: close\r\n\r\n";
+    let (status, _) = http_raw(addr, no_host_req).await;
+    assert_eq!(status, 403, "Requisição sem Host deveria ser bloqueada");
+
+    // 3. Origin exata e Host exato devem passar (200)
+    let ok_req = format!(
+        "GET /api/dashboard HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nOrigin: http://127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+        port, port
+    );
+    let (status, _) = http_raw(addr, &ok_req).await;
+    assert_eq!(status, 200);
+
+    // 4. POST sem token ou com token inválido deve receber 403
+    let post_no_token = format!(
+        "POST /api/reconcile-now HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        port
+    );
+    let (status, _) = http_raw(addr, &post_no_token).await;
+    assert_eq!(status, 403, "POST sem token deveria ser bloqueado");
+
+    let post_bad_token = format!(
+        "POST /api/reconcile-now HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Checkpoint-Token: invalido\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        port
+    );
+    let (status, _) = http_raw(addr, &post_bad_token).await;
+    assert_eq!(status, 403, "POST com token inválido deveria ser bloqueado");
+
+    let _ = shutdown_tx.send(true);
+    let _ = tokio::time::timeout(Duration::from_secs(3), server_handle).await;
 }

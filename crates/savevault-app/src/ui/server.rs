@@ -25,6 +25,33 @@ struct ScanPayload {
     location_id: Option<Uuid>,
 }
 
+/// Verifica se o cabeçalho `Origin` corresponde exatamente à origem local permitida para a porta ativa.
+fn origin_ok(origin: &str, port: u16) -> bool {
+    let v = origin.trim().trim_end_matches('/').to_ascii_lowercase();
+    v == format!("http://127.0.0.1:{}", port) || v == format!("http://localhost:{}", port)
+}
+
+/// Verifica se o cabeçalho `Host` corresponde exatamente a `127.0.0.1:<port>` ou `localhost:<port>`.
+/// Bloqueia ataques de DNS rebinding.
+fn host_ok(host: &str, port: u16) -> bool {
+    let h = host.trim().to_ascii_lowercase();
+    h == format!("127.0.0.1:{}", port) || h == format!("localhost:{}", port)
+}
+
+/// Comparação em tempo constante para tokens de sessão.
+fn constant_time_eq(a: &str, b: &str) -> bool {
+    let ab = a.as_bytes();
+    let bb = b.as_bytes();
+    if ab.len() != bb.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in ab.iter().zip(bb.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 /// Executa o loop principal do servidor HTTP atendendo conexões concorrentes até receber sinal de shutdown.
 pub async fn run_dev_ui_server(
     state: Arc<DevUiState>,
@@ -32,6 +59,8 @@ pub async fn run_dev_ui_server(
     mut shutdown_rx: watch::Receiver<bool>,
 ) -> anyhow::Result<()> {
     let local_addr = listener.local_addr()?;
+    let port = local_addr.port();
+    let session_token: Arc<str> = Arc::from(Uuid::new_v4().simple().to_string());
     info!("Servidor DEV-UI ativo em http://{}", local_addr);
 
     state
@@ -55,8 +84,9 @@ pub async fn run_dev_ui_server(
                     Ok((stream, peer)) => {
                         debug!("Conexão recebida de {}", peer);
                         let state_clone = state.clone();
+                        let token_clone = session_token.clone();
                         tokio::spawn(async move {
-                            if let Err(e) = handle_connection(state_clone, stream).await {
+                            if let Err(e) = handle_connection(state_clone, stream, port, token_clone).await {
                                 debug!("Erro ao processar requisição de {}: {}", peer, e);
                             }
                         });
@@ -75,7 +105,12 @@ pub async fn run_dev_ui_server(
 }
 
 /// Processa uma única conexão HTTP/1.1.
-async fn handle_connection(state: Arc<DevUiState>, mut stream: TcpStream) -> anyhow::Result<()> {
+async fn handle_connection(
+    state: Arc<DevUiState>,
+    mut stream: TcpStream,
+    port: u16,
+    session_token: Arc<str>,
+) -> anyhow::Result<()> {
     // Lê os dados da requisição até encontrar o fim dos headers (\r\n\r\n)
     let mut buffer = Vec::with_capacity(4096);
     let mut header_end = None;
@@ -115,9 +150,11 @@ async fn handle_connection(state: Arc<DevUiState>, mut stream: TcpStream) -> any
     let method = parts.next().unwrap_or("GET");
     let uri = parts.next().unwrap_or("/");
 
-    // Extrai e valida headers (Host, Origin, Content-Length)
+    // Extrai e valida headers (Host, Origin, Content-Length, X-Checkpoint-Token)
     let mut content_length = 0usize;
     let mut origin_valid = true;
+    let mut host_valid = false;
+    let mut provided_token: Option<String> = None;
 
     for line in lines {
         if let Some((k, v)) = line.split_once(':') {
@@ -126,27 +163,28 @@ async fn handle_connection(state: Arc<DevUiState>, mut stream: TcpStream) -> any
             if k == "content-length" {
                 content_length = v.parse::<usize>().unwrap_or(0);
             } else if k == "origin" {
-                // Origem permitida apenas de localhost/127.0.0.1
-                if !v.is_empty() {
-                    let v_lower = v.to_ascii_lowercase();
-                    if !v_lower.starts_with("http://127.0.0.1")
-                        && !v_lower.starts_with("http://localhost")
-                    {
-                        origin_valid = false;
-                    }
+                if !v.is_empty() && !origin_ok(v, port) {
+                    origin_valid = false;
                 }
+            } else if k == "host" {
+                host_valid = host_ok(v, port);
+            } else if k == "x-checkpoint-token" {
+                provided_token = Some(v.to_string());
             }
         }
     }
 
-    if !origin_valid {
-        warn!("Tentativa de requisição com Origin externa bloqueada por segurança");
+    if !host_valid || !origin_valid {
+        warn!(
+            "Requisição bloqueada por segurança (host_valid={}, origin_valid={})",
+            host_valid, origin_valid
+        );
         send_response(
             &mut stream,
             403,
             "Forbidden",
             "application/json",
-            r#"{"error":"Forbidden Origin"}"#,
+            r#"{"error":"Forbidden Origin or Host"}"#,
         )
         .await?;
         return Ok(());
@@ -156,6 +194,26 @@ async fn handle_connection(state: Arc<DevUiState>, mut stream: TcpStream) -> any
     if method == "OPTIONS" {
         send_response(&mut stream, 204, "No Content", "text/plain", "").await?;
         return Ok(());
+    }
+
+    // Rotas POST exigem token de sessão válido (proteção contra CSRF local)
+    if method == "POST" {
+        let token_ok = provided_token
+            .as_deref()
+            .map(|t| constant_time_eq(t, &session_token))
+            .unwrap_or(false);
+        if !token_ok {
+            warn!("Tentativa de POST na DEV-UI sem token X-Checkpoint-Token válido bloqueada");
+            send_response(
+                &mut stream,
+                403,
+                "Forbidden",
+                "application/json",
+                r#"{"error":"Missing or invalid X-Checkpoint-Token"}"#,
+            )
+            .await?;
+            return Ok(());
+        }
     }
 
     // Lê o restante do corpo até atingir content_length (limite máximo de 2MB para evitar DoS)
@@ -205,14 +263,14 @@ async fn handle_connection(state: Arc<DevUiState>, mut stream: TcpStream) -> any
         // Página Inicial / Assets
         // -------------------------------------------------------------
         ("GET", "/") | ("GET", "/index.html") => {
-            send_response(
-                &mut stream,
-                200,
-                "OK",
-                "text/html; charset=utf-8",
-                INDEX_HTML,
-            )
-            .await?;
+            let html = INDEX_HTML.replace(
+                "</head>",
+                &format!(
+                    r#"<meta name="checkpoint-token" content="{}"></head>"#,
+                    session_token
+                ),
+            );
+            send_response(&mut stream, 200, "OK", "text/html; charset=utf-8", &html).await?;
         }
 
         // -------------------------------------------------------------
@@ -475,13 +533,14 @@ async fn send_response(
     content_type: &str,
     body: &str,
 ) -> anyhow::Result<()> {
+    let port = stream.local_addr().map(|a| a.port()).unwrap_or(4040);
     let response = format!(
         "HTTP/1.1 {} {}\r\n\
          Content-Type: {}\r\n\
          Content-Length: {}\r\n\
-         Access-Control-Allow-Origin: http://127.0.0.1:4040\r\n\
+         Access-Control-Allow-Origin: http://127.0.0.1:{}\r\n\
          Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
-         Access-Control-Allow-Headers: Content-Type\r\n\
+         Access-Control-Allow-Headers: Content-Type, X-Checkpoint-Token\r\n\
          Connection: close\r\n\
          \r\n\
          {}",
@@ -489,6 +548,7 @@ async fn send_response(
         reason,
         content_type,
         body.len(),
+        port,
         body
     );
 

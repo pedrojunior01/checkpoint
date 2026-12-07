@@ -40,7 +40,7 @@ document.addEventListener("click", (event) => {
                 actionEl.dataset.snapshotId || "",
                 actionEl.dataset.gameName || "",
                 Number(actionEl.dataset.version || 0),
-                actionEl.dataset.targetType || "latest"
+                actionEl.dataset.targetType || null
             );
             break;
         case "quick-enable-onedrive":
@@ -1087,18 +1087,9 @@ function renderAtividadeList() {
                     data-snapshot-id="${escapeHtml(s.id)}"
                     data-game-name="${escapeHtml(rawName)}"
                     data-version="${Number(s.version ?? 0)}"
-                    data-target-type="latest"
-                    class="btn-restore" title="Restaurar a partir do Último Save (Latest)">
-                    Latest
-                </button>
-                <button
-                    data-action="restore-snapshot"
-                    data-snapshot-id="${escapeHtml(s.id)}"
-                    data-game-name="${escapeHtml(rawName)}"
-                    data-version="${Number(s.version ?? 0)}"
-                    data-target-type="daily"
-                    class="btn-secondary" style="font-size:12px;padding:5px 9px;" title="Restaurar a partir do Ponto Diário (Daily)">
-                    Daily
+                    data-target-type=""
+                    class="btn-restore" title="Restaurar exatamente esta versão histórica do save">
+                    Restaurar v${Number(s.version ?? 0)}
                 </button>
             </div>
         </div>`;
@@ -1112,19 +1103,24 @@ document.getElementById("atividade-only-saves")?.addEventListener("change", () =
     renderAtividadeList();
 });
 
-window.handleRestoreSnapshot = async function(id, gameName, version, targetType = "latest") {
+window.handleRestoreSnapshot = async function(id, gameName, version, targetType = null) {
     const isDaily = targetType === "daily";
-    const typeLabel = isDaily ? "Marco Diário (Daily - Início do Dia)" : "Último Save (Latest - Tempo Real)";
+    const isLatest = targetType === "latest";
+    const typeLabel = isDaily
+        ? "Marco Diário (Daily)"
+        : isLatest
+            ? "Último Save (Latest)"
+            : `Versão ${version}`;
     const confirmed = await showConfirmDialog(
-        `Restaurar: ${typeLabel}`,
-        `Deseja restaurar a versão ${version} do save de "${gameName}" usando ${typeLabel}?\n\n${isDaily ? 'Isso reverterá para a cópia segura do início do dia.' : 'Isso usará a cópia mais recente gravada.'}\nFique tranquilo: um Safety Backup do save ativo atual será criado antes da substituição.`
+        `Restaurar ${typeLabel}`,
+        `Deseja restaurar a ${typeLabel} do save de "${gameName}"?\n\nUm Safety Backup do arquivo atual será criado automaticamente antes da substituição.`
     );
     if (!confirmed) return;
 
     try {
         const result = await invoke("restore_snapshot", { snapshotId: id, targetType: targetType || null });
         if (result.success) {
-            showToast(`Restauração concluída! Save revertido usando ${typeLabel}.`, "success");
+            showToast(`Restauração concluída! Save revertido para ${typeLabel}.`, "success");
             loadAtividade();
         } else {
             showToast(`Falha na restauração: ${result.error || "Erro desconhecido"}`, "error");

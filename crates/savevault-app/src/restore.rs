@@ -379,13 +379,30 @@ pub fn resolve_snapshot_source_path(
         .join("latest")
         .join(filename);
 
-    // Se o usuário solicitou especificamente a versão diária ("daily"), prioriza daily
+    // Se o usuário solicitou especificamente a versão diária ("daily"), usa APENAS candidatos daily
+    // (nunca faz fallback silencioso para latest).
     if target_type == Some("daily") {
-        candidates.push(daily_rel_candidate.clone());
-        candidates.push(daily_candidate.clone());
-    } else if target_type == Some("latest") {
+        for cand in [&daily_rel_candidate, &daily_candidate] {
+            if cand.starts_with(backup_root) && cand.exists() && cand.is_file() {
+                return Ok(cand.clone());
+            }
+        }
+        return Err(RestoreError::PhysicalSnapshotMissing(daily_rel_candidate));
+    }
+
+    if target_type == Some("latest") {
         candidates.push(latest_rel_candidate.clone());
         candidates.push(latest_candidate.clone());
+    } else if let Some(ref content_hash) = metadata.backup.content_hash {
+        // Restauração de versão específica: busca primeiro o objeto imutável por hash BLAKE3
+        if content_hash.len() >= 4 && content_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            let obj_candidate = backup_root
+                .join(&safe_game_name)
+                .join("objects")
+                .join(&content_hash[..2])
+                .join(content_hash);
+            candidates.push(obj_candidate);
+        }
     }
 
     // 1. Candidato direto por cloud_path armazenado nos metadados do banco
@@ -594,11 +611,19 @@ pub async fn execute_restore_filesystem(
         .await
         .map_err(|e| RestoreError::Other(format!("Falha ao calcular hash do snapshot: {}", e)))?;
 
-    if let Some(ref expected) = request.expected_hash {
-        if &source_hash != expected {
+    let effective_expected_hash = request.expected_hash.as_deref().or_else(|| {
+        if request.target_type.is_none() {
+            metadata.backup.content_hash.as_deref()
+        } else {
+            None
+        }
+    });
+
+    if let Some(expected) = effective_expected_hash {
+        if source_hash != expected {
             return Err(RestoreError::IntegrityCheckFailed(
                 request.snapshot_id,
-                expected.clone(),
+                expected.to_string(),
                 source_hash,
             ));
         }
@@ -835,6 +860,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -919,6 +945,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -992,6 +1019,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1055,6 +1083,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1126,6 +1155,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1142,6 +1172,7 @@ mod tests {
             version: 2,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1218,6 +1249,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1270,6 +1302,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };
@@ -1322,6 +1355,7 @@ mod tests {
             version: 1,
             cloud_path: None,
             drive_file_id: None,
+            content_hash: None,
             sync_status: SyncStatus::Pending,
             created_at: Utc::now(),
         };

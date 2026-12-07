@@ -180,6 +180,7 @@ async fn test_end_to_end_consecutive_restores_and_safety_backups() {
         version: 1,
         cloud_path: None,
         drive_file_id: None,
+        content_hash: None,
         sync_status: savevault_core::models::SyncStatus::Pending,
         created_at: Utc::now(),
     };
@@ -194,6 +195,7 @@ async fn test_end_to_end_consecutive_restores_and_safety_backups() {
         version: 2,
         cloud_path: None,
         drive_file_id: None,
+        content_hash: None,
         sync_status: savevault_core::models::SyncStatus::Pending,
         created_at: Utc::now(),
     };
@@ -267,6 +269,7 @@ async fn test_restore_tampered_snapshot_fails_integrity_and_leaves_save_intact()
         version: 1,
         cloud_path: None,
         drive_file_id: None,
+        content_hash: None,
         sync_status: savevault_core::models::SyncStatus::Pending,
         created_at: Utc::now(),
     };

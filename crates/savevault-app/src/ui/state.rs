@@ -1525,7 +1525,9 @@ impl DevUiState {
                     CloudGameBackupView {
                         game_name,
                         platform,
-                        target_path,
+                        target_path: savevault_core::path::expand_portable_windows_path(
+                            &target_path,
+                        ),
                         files_count: files.len(),
                         latest_backup_at,
                     }
@@ -1566,7 +1568,8 @@ impl DevUiState {
                 continue;
             }
             if target_root_str.is_empty() {
-                target_root_str = entry.save_location_path.clone();
+                target_root_str =
+                    savevault_core::path::expand_portable_windows_path(&entry.save_location_path);
             }
             let rel_key = entry.relative_file_path.to_lowercase();
             let should_replace = latest_files
@@ -1593,7 +1596,9 @@ impl DevUiState {
                 continue;
             }
 
-            let target_root = PathBuf::from(&entry.save_location_path);
+            let expanded_root =
+                savevault_core::path::expand_portable_windows_path(&entry.save_location_path);
+            let target_root = PathBuf::from(&expanded_root);
             let dest_path = target_root.join(rel_norm.replace('/', std::path::MAIN_SEPARATOR_STR));
             if !dest_path.starts_with(&target_root) {
                 files_failed += 1;
@@ -1607,7 +1612,8 @@ impl DevUiState {
                 }
             }
 
-            // Safety Backup se já existir arquivo no destino
+            // Safety Backup obrigatório se já existir arquivo no destino:
+            // se a cópia de segurança falhar, aborta este arquivo sem sobrescrever o save atual.
             if dest_path.exists() {
                 if let Some(fname) = dest_path.file_name() {
                     let safety_name = format!(
@@ -1619,13 +1625,27 @@ impl DevUiState {
                         .parent()
                         .unwrap_or_else(|| Path::new("."))
                         .join(safety_name);
-                    let _ = tokio::fs::copy(&dest_path, &safety_path).await;
+                    if let Err(e) = tokio::fs::copy(&dest_path, &safety_path).await {
+                        tracing::warn!(
+                            "Safety backup falhou para {} (arquivo preservado): {}",
+                            dest_path.display(),
+                            e
+                        );
+                        files_failed += 1;
+                        continue;
+                    }
                 }
             }
 
-            // Download atômico via arquivo temporário
-            let tmp_path =
-                dest_path.with_extension(format!("cloud_tmp_{}", Uuid::new_v4().simple()));
+            // Download atômico via arquivo temporário já ignorado pelo watcher (.restore_tmp_)
+            let tmp_path = match dest_path.file_name() {
+                Some(fname) => dest_path.with_file_name(format!(
+                    "{}.restore_tmp_{}",
+                    fname.to_string_lossy(),
+                    Uuid::new_v4().simple()
+                )),
+                None => dest_path.with_extension(format!("cloud_tmp_{}", Uuid::new_v4().simple())),
+            };
             let dl_res = provider
                 .download_by_path(&entry.cloud_path, &tmp_path)
                 .await;
