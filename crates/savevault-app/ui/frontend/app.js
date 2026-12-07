@@ -877,7 +877,7 @@ window.openGameDetails = function(locationId) {
             }
             const confirmed = await showConfirmDialog(
                 "Confirmar renomeação",
-                `Renomear "${oldName}" para "${newName}"?\n\nO novo nome será aplicado ao registro deste jogo e a todos os seus locais de save monitorados no checkpoint.`,
+                `Renomear "${oldName}" para "${newName}"?\n\nO novo nome será aplicado ao registro deste jogo, a todos os seus locais de save monitorados e ao histórico de backups no checkpoint.`,
                 { confirmLabel: "Renomear" }
             );
             if (!confirmed) return;
@@ -1860,7 +1860,8 @@ async function runUpdateCheck(silent = false) {
                 }
             }
             if (installBtn) {
-                installBtn.textContent = info.installer_url
+                const canAutoInstall = Boolean(info.installer_url && info.installer_name && info.installer_sha256_url);
+                installBtn.textContent = canAutoInstall
                     ? `Baixar e Instalar v${info.latest_version}`
                     : "Abrir Download no GitHub";
             }
@@ -1904,7 +1905,7 @@ document.getElementById("btn-open-releases-github")?.addEventListener("click", (
 
 document.getElementById("btn-install-update")?.addEventListener("click", async () => {
     if (!latestUpdateInfo) return;
-    if (!latestUpdateInfo.installer_url || !latestUpdateInfo.installer_name) {
+    if (!latestUpdateInfo.installer_url || !latestUpdateInfo.installer_name || !latestUpdateInfo.installer_sha256_url) {
         invoke("open_release_url", {
             url: latestUpdateInfo.release_url || DEFAULT_RELEASES_URL
         }).catch((e) => showToast(`Erro ao abrir página de release: ${e}`, "error"));

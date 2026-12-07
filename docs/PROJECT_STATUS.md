@@ -33,18 +33,18 @@ O **checkpoint** (estruturado internamente pelos crates `savevault-*`) é um sis
 
 ## 3. Bateria de Testes Automatizados (QA)
 
-A suíte de testes automatizados conta com **100% de aprovação** (+255 testes em todos os crates do workspace, incluindo testes de segurança do servidor local, caminhos portáteis, objetos imutáveis BLAKE3, updater SHA-256 e contrato Frontend↔IPC):
+A suíte de testes automatizados conta com **100% de aprovação** (**260 testes** em todos os crates do workspace, incluindo testes de segurança do servidor local, caminhos portáteis, objetos imutáveis BLAKE3, updater com SHA-256 obrigatório e contrato Frontend↔IPC):
 ```
 cargo test --workspace
 ```
-* **`savevault-discovery` (48 testes)**: Parsing de manifestos Steam ACF, leitura do Registro GOG, expansão segura de variáveis, resolução de manifestos e proteção de fallback offline.
-* **`savevault-cloud` (43 testes)**: Detecção de pastas locais, fluxo OAuth 2.0 PKCE S256 (RFC 7636), mock de upload/delete e persistência de manifesto.
-* **`savevault-app` (40 testes)**: Pipeline E2E, dev-ui, worker de sync, reconciliação periódica, recuperação após crash e restauração segura.
-* **`savevault-db` (37 testes)**: Migrações, unicidade case-insensitive, persistência referencial, repositórios e idempotência de upsert.
-* **`savevault-monitor` (30 testes)**: Coalescência de debouncing, buffer limits, tolerância a sharing violations Win32 e renomeação atômica.
-* **`savevault-core` (25 testes)**: Normalização de paths sem prefixos `\\?\`, manipulação de maiúsculas/minúsculas e persistência de config.
+* **`savevault-discovery` (51 testes)**: Parsing de manifestos Steam ACF, leitura do Registro GOG, expansão segura de variáveis, tradução de codinomes, resolução de manifestos e proteção de fallback offline.
+* **`savevault-app` (49 testes)**: Pipeline E2E, dev-ui, updater SHA-256 obrigatório, contrato Frontend↔IPC, worker de sync, reconciliação periódica, recuperação após crash e restauração segura.
+* **`savevault-cloud` (43 testes)**: Detecção de pastas locais, fluxo OAuth 2.0 PKCE S256 (RFC 7636) com proteção anti-CSRF (`state`), mock de upload/delete e persistência de manifesto.
+* **`savevault-db` (37 testes)**: Migrações 001–007, unicidade case-insensitive, persistência referencial, repositórios e idempotência de upsert.
+* **`savevault-monitor` (30 testes)**: Coalescência de debouncing, buffer limits, tolerância a sharing violations Win32, recuperação de mutex envenenado e renomeação atômica.
+* **`savevault-core` (26 testes)**: Normalização de paths sem prefixos `\\?\`, manipulação de maiúsculas/minúsculas e persistência de config.
+* **`savevault-backup` (12 testes)**: Hashing BLAKE3 em streaming, criação de snapshots particionados, rotação de versões e safety backups.
 * **`savevault-sync` (12 testes)**: Fila transacional, retentativas com backoff e isolamento de falhas.
-* **`savevault-backup` (11 testes)**: Hashing BLAKE3 em streaming, criação de snapshots particionados, rotação de versões e safety backups.
 
 ---
 
@@ -81,8 +81,9 @@ cargo test --workspace
 - [x] CI/CD completo no GitHub Actions (`.github/workflows/ci.yml` com build/smoke test Windows limpo e `release.yml`) e Release oficial `v1.0.0` publicada.
 
 ### Entregas da `v1.1.0-beta.1` e Roadmap (`v1.2`)
-- [x] Verificador e instalador de atualizações via GitHub Releases (`updater.rs`) com verificação SHA-256, comparação SemVer de pré-release e cache de 6h.
-- [x] Tradução de codinomes de estúdio, subida de subpastas estruturais e renomeação inline de jogos na UI.
+- [x] Verificador e instalador de atualizações via GitHub Releases (`updater.rs`) com verificação SHA-256 obrigatória, comparação SemVer de pré-release e cache de 6h.
+- [x] Tradução de codinomes de estúdio, subida de subpastas estruturais e renomeação inline de jogos na UI (com modal de confirmação).
+- [x] Aba **Atividade (Histórico de Backups)** redesenhada em linhas compactas agrupadas por dia, com busca em tempo real, caminhos limpos e paginação.
 - [x] Teste automatizado de contrato Frontend↔IPC (`tests/ipc_contract.rs`) e recuperação segura de `Mutex` no `savevault-monitor`.
 - [ ] Suporte a múltiplos perfis de save por jogo (slots manuais customizados).
 - [ ] Proteção da branch `main` exigindo aprovação do CI antes de merges.

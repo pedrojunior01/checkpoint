@@ -7,16 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [1.1.0-beta.1] - 2026-12-07
 
 ### Added
-- Built-in update checker via GitHub Releases (`updater.rs`) with 1-click official installer download, SHA-256 verification against `.exe.sha256`, SemVer pre-release comparison, 6-hour silent check cache, and rate-limit handling.
+- Built-in update checker via GitHub Releases (`updater.rs`) with 1-click official installer download, mandatory SHA-256 verification against `.exe.sha256`, SemVer pre-release comparison, 6-hour silent check cache, and rate-limit handling.
 - Installer SHA-256 checksum generation (`checkpoint-setup-v*.exe.sha256`) in `scripts/package-release.ps1`.
-- Inline game renaming (`rename_game` IPC command and UI control in the Game Details modal with confirmation).
+- Inline game renaming (`rename_game` IPC command and UI control in the Game Details modal with explicit confirmation).
 - Studio codename translation in `GenericDetector` (e.g. `PioneerGame` -> `ARC Raiders`, `Discovery` -> `THE FINALS`) and structural subfolder climbing (`Data`, `Saved`, `Profiles`, etc.) without dropping real save folders.
 - Automated frontend-to-backend IPC contract tests (`tests/ipc_contract.rs`) verifying all `invoke(...)` calls exist in `tauri::generate_handler!` and enforcing CSP compliance (no inline event handlers).
 
 ### Changed
+- Redesigned the **Atividade (Histórico de Backups)** tab into compact single-line rows grouped by day (`Hoje`, `Ontem`, date), with real-time text search, stripped SteamID64 prefixes (full path on hover tooltip), unified filter toolbar, and 40-item pagination.
 - Replaced the sidebar ticket icon on the **Jogos** tab with a gamepad icon.
 - Hardened `savevault-monitor` (`watcher.rs`, `debouncer.rs`) to recover safely from poisoned mutex locks instead of panicking.
-- Updated `SECURITY.md` (supported `1.x` versions and updater security model) and synchronized metrics across `docs/` and `CONTRIBUTING.md`.
+- Updated `SECURITY.md` (supported `1.x` versions and updater security model) and synchronized metrics across `docs/` and `CONTRIBUTING.md` (260 workspace tests, 36 IPC commands).
 
 ### Security
 - Updated `serde_json` to `1.0.157` resolving `RUSTSEC-2026-0649` and `RUSTSEC-2026-0650`.

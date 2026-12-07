@@ -4,7 +4,7 @@
 //! - Aceita exclusivamente URLs HTTPS sob `https://github.com/pedrojunior01/checkpoint/releases/`.
 //! - Downloads de instalador exigem prefixo `/releases/download/`, extensão `.exe`,
 //!   nome de arquivo sanitizado, assinatura mágica PE (`MZ`), gravação atômica via `.tmp`
-//!   e verificação criptográfica **SHA-256** quando o asset `.exe.sha256` oficial está presente.
+//!   e verificação criptográfica **SHA-256 obrigatória** contra o asset `.exe.sha256` oficial.
 //! - Cache local de 6h para verificações silenciosas (evita atingir o rate limit da API do GitHub).
 
 use anyhow::{bail, Context, Result};
@@ -382,7 +382,7 @@ pub async fn check_for_updates(force_refresh: bool) -> Result<UpdateCheckResult>
 }
 
 /// Baixa o instalador oficial da Release para `%TEMP%\checkpoint_update\`,
-/// valida assinatura PE (`MZ`) e checksum **SHA-256** (quando disponível na Release)
+/// valida assinatura PE (`MZ`) e checksum **SHA-256 obrigatório** contra `.exe.sha256`
 /// e inicia o instalador do Inno Setup.
 pub async fn download_and_launch_installer(
     installer_url: &str,
@@ -392,34 +392,39 @@ pub async fn download_and_launch_installer(
     validate_official_release_url(installer_url, true)?;
     validate_installer_filename(installer_name)?;
 
+    let sha_url = installer_sha256_url
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "A release não fornece o arquivo oficial .exe.sha256. Por segurança, a instalação automática exige verificação SHA-256 — baixe manualmente pelo botão 'Ver no GitHub'."
+            )
+        })?;
+    validate_official_sha256_url(sha_url)?;
+
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
         .user_agent(format!("checkpoint/{}", CURRENT_VERSION))
         .build()
         .context("Falha ao criar cliente HTTP para download do instalador")?;
 
-    // Se a release fornece `.exe.sha256`, baixa e valida o hash esperado ANTES de executar qualquer binário
-    let expected_sha256 = if let Some(sha_url) = installer_sha256_url {
-        validate_official_sha256_url(sha_url)?;
-        let sha_resp = client
-            .get(sha_url)
-            .send()
-            .await
-            .context("Falha de rede ao baixar checksum SHA-256 do instalador")?;
-        if !sha_resp.status().is_success() {
-            bail!(
-                "Não foi possível baixar o checksum SHA-256 oficial (HTTP {}).",
-                sha_resp.status()
-            );
-        }
-        let sha_text = sha_resp
-            .text()
-            .await
-            .context("Falha ao ler conteúdo do checksum SHA-256")?;
-        Some(parse_sha256_file(&sha_text)?)
-    } else {
-        None
-    };
+    // Baixa e valida o checksum SHA-256 oficial ANTES de executar qualquer binário
+    let sha_resp = client
+        .get(sha_url)
+        .send()
+        .await
+        .context("Falha de rede ao baixar checksum SHA-256 do instalador")?;
+    if !sha_resp.status().is_success() {
+        bail!(
+            "Não foi possível baixar o checksum SHA-256 oficial (HTTP {}).",
+            sha_resp.status()
+        );
+    }
+    let sha_text = sha_resp
+        .text()
+        .await
+        .context("Falha ao ler conteúdo do checksum SHA-256")?;
+    let expected_sha256 = parse_sha256_file(&sha_text)?;
 
     tracing::info!(
         "Baixando instalador oficial do checkpoint: {}",
@@ -449,21 +454,19 @@ pub async fn download_and_launch_installer(
         bail!("Arquivo baixado não parece ser um instalador Windows (.exe) válido.");
     }
 
-    // Verificação criptográfica SHA-256 obrigatória quando a release publica `.exe.sha256`
-    if let Some(expected) = expected_sha256 {
-        let actual = compute_sha256_hex(&bytes);
-        if actual != expected {
-            bail!(
-                "Verificação de integridade SHA-256 falhou! Esperado: {}, obtido: {}. A atualização foi abortada por segurança.",
-                expected,
-                actual
-            );
-        }
-        tracing::info!(
-            "Integridade SHA-256 do instalador verificada com sucesso: {}",
-            actual
+    // Verificação criptográfica SHA-256 obrigatória
+    let actual_sha256 = compute_sha256_hex(&bytes);
+    if actual_sha256 != expected_sha256 {
+        bail!(
+            "Verificação de integridade SHA-256 falhou! Esperado: {}, obtido: {}. A atualização foi abortada por segurança.",
+            expected_sha256,
+            actual_sha256
         );
     }
+    tracing::info!(
+        "Integridade SHA-256 do instalador verificada com sucesso: {}",
+        actual_sha256
+    );
 
     let update_dir = std::env::temp_dir().join("checkpoint_update");
     tokio::fs::create_dir_all(&update_dir).await?;
@@ -611,5 +614,25 @@ mod tests {
         assert!(validate_installer_filename(r"sub\evil.exe").is_err());
         assert!(validate_installer_filename("script.ps1").is_err());
         assert!(validate_installer_filename("file with spaces.exe").is_err());
+    }
+
+    #[tokio::test]
+    async fn download_rejects_missing_sha256_url() {
+        let url =
+            "https://github.com/pedrojunior01/checkpoint/releases/download/v1.1.0/checkpoint-setup-v1.1.0.exe";
+        let err = download_and_launch_installer(url, "checkpoint-setup-v1.1.0.exe", None)
+            .await
+            .expect_err("Instalação sem .exe.sha256 deve ser recusada por segurança");
+        assert!(
+            err.to_string().contains("SHA-256"),
+            "Mensagem de erro deve citar SHA-256: {}",
+            err
+        );
+
+        let err_empty =
+            download_and_launch_installer(url, "checkpoint-setup-v1.1.0.exe", Some("   "))
+                .await
+                .expect_err("URL vazia de SHA-256 também deve ser recusada");
+        assert!(err_empty.to_string().contains("SHA-256"));
     }
 }

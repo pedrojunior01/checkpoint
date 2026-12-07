@@ -69,7 +69,7 @@ Abaixo está a especificação completa de todos os **36 comandos IPC** registra
 | `resolve_game_cover` | `app_id: Option<String>`, `game_name: Option<String>` | `Result<Option<String>, String>` | Resolve a capa oficial via AppID, mapeamento de alias ou busca dinâmica na Steam Store Search API. |
 | `get_app_version` | *(nenhum)* | `String` | Retorna a versão compilada (`CARGO_PKG_VERSION`) do executável. |
 | `check_for_updates` | `force_refresh: Option<bool>` | `Result<UpdateCheckResult, String>` | Consulta a última Release oficial no GitHub (com cache de 6h em checagens silenciosas e comparação SemVer com pré-release). |
-| `install_update` | `installer_url: String`, `installer_name: String`, `installer_sha256_url: Option<String>` | `Result<(), String>` | Valida URL oficial, confere assinatura PE (`MZ`) e hash SHA-256, inicia o instalador Inno Setup e encerra o app graciosamente. |
+| `install_update` | `installer_url: String`, `installer_name: String`, `installer_sha256_url: Option<String>` | `Result<(), String>` | Valida URL oficial, exige e confere hash SHA-256 obrigatório (`.exe.sha256`) + assinatura PE (`MZ`), inicia o instalador Inno Setup e encerra o app graciosamente. |
 | `open_release_url` | `url: String` | `Result<(), String>` | Valida que a URL pertence às releases oficiais do repositório e abre no navegador padrão. |
 
 ---
