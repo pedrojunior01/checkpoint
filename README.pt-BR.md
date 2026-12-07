@@ -26,9 +26,9 @@ O `checkpoint` roda em segundo plano na bandeja do Windows, detecta jogos instal
 
 Os binários pré-compilados para Windows x64 estão disponíveis na página de [Releases](https://github.com/pedrojunior01/checkpoint/releases/latest):
 
-- `checkpoint-setup-v1.0.0.exe` — Instalador para Windows (Inno Setup, com opção de iniciar com o Windows)
-- `checkpoint-v1.0.0-windows-x64.zip` — Versão portátil
-- `checkpoint-v1.0.0-windows-x64.zip.sha256` — Checksum SHA-256
+- `checkpoint-setup-v1.0.1.exe` — Instalador para Windows (Inno Setup, com opção de iniciar com o Windows)
+- `checkpoint-v1.0.1-windows-x64.zip` — Versão portátil
+- `checkpoint-v1.0.1-windows-x64.zip.sha256` — Checksum SHA-256
 
 ### Requisitos
 

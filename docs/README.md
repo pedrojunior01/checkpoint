@@ -1,6 +1,6 @@
 # checkpoint — Documentação Técnica e Guia de Desenvolvimento
 
-Bem-vindo à documentação oficial do **checkpoint** (versão `v1.0.0`).  
+Bem-vindo à documentação oficial do **checkpoint** (versão `v1.0.1`).  
 Este conjunto de documentos foi elaborado para desenvolvedores, arquitetos de software e contribuidores que desejam entender, estender ou manter o ecossistema do **checkpoint**.
 
 ---

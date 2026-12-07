@@ -26,9 +26,9 @@ Automatic game save backup and cloud sync desktop app for Windows, written in Ru
 
 Pre-built Windows x64 binaries are available on the [Releases](https://github.com/pedrojunior01/checkpoint/releases/latest) page:
 
-- `checkpoint-setup-v1.0.0.exe` — Windows installer (Inno Setup, optional Start with Windows)
-- `checkpoint-v1.0.0-windows-x64.zip` — Portable archive
-- `checkpoint-v1.0.0-windows-x64.zip.sha256` — SHA-256 checksum
+- `checkpoint-setup-v1.0.1.exe` — Windows installer (Inno Setup, optional Start with Windows)
+- `checkpoint-v1.0.1-windows-x64.zip` — Portable archive
+- `checkpoint-v1.0.1-windows-x64.zip.sha256` — SHA-256 checksum
 
 ### Requirements
 

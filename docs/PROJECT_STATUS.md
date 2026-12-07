@@ -1,6 +1,6 @@
 # Relatório de Implementação e Status do Projeto — checkpoint
 
-**Versão Atual:** v1.0.0 (Estável)  
+**Versão Atual:** v1.0.1 (Estável)  
 **Data do Relatório:** Dezembro 2026  
 **Status do Projeto:** Release oficial `v1.0.0` publicada com instalador Windows (`checkpoint-setup-v1.0.0.exe`), CI/CD 5/5 verde e 0 vulnerabilidades RustSec.
 

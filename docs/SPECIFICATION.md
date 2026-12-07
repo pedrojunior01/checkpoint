@@ -4,7 +4,7 @@
 
 **Stack:** 100% Rust  
 **Plataforma:** Windows 10/11 x64  
-**Versão:** v1.0.0 (Estável)  
+**Versão:** v1.0.1 (Estável)  
 
 ---
 

@@ -3470,7 +3470,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3503,7 +3503,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-backup"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "blake3",
@@ -3518,7 +3518,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-cloud"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3537,7 +3537,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3552,7 +3552,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-db"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3566,7 +3566,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-discovery"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3587,7 +3587,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-monitor"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "notify",
@@ -3602,7 +3602,7 @@ dependencies = [
 
 [[package]]
 name = "savevault-sync"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "async-trait",
