@@ -126,11 +126,13 @@ Histórico de versões de snapshots gerados pelo sistema.
 | `version` | `INTEGER` | `NOT NULL` | Número sequencial monótono da versão (1, 2, 3...). |
 | `cloud_path` | `TEXT` | `NULL` | Caminho relativo do arquivo no armazenamento em nuvem. |
 | `drive_file_id` | `TEXT` | `NULL` | Identificador opaco atribuído pela API remota (Google Drive / MS Graph). |
+| `content_hash` | `TEXT` | `NULL` | Hash BLAKE3 do objeto físico imutável armazenado em `objects/<hash[..2]>/<hash>` (Migração 007). |
 | `sync_status` | `TEXT` | `NOT NULL DEFAULT 'pending'` | Estado do sync: `'pending'`, `'synced'`, `'failed'`, `'pending_offline'`. |
 | `created_at` | `TEXT` | `NOT NULL` | Data e hora exata da geração do snapshot (ISO 8601). |
 
 * **Índices:**
   * `idx_backups_file`: `INDEX (file_id)` — Otimiza ordenações históricas por versão decrescente.
+  * `idx_backups_content_hash`: `INDEX (content_hash)` — Acelera contagem de referências na poda segura de objetos.
 
 ---
 
@@ -168,6 +170,8 @@ Controle de versão do esquema do banco de dados.
 3. **`003_save_locations_nocase_index`:** Altera a unicidade do índice para `COLLATE NOCASE`, garantindo compatibilidade estrita com a semântica case-insensitive do Windows NTFS.
 4. **`004_backups_drive_file_id`:** Adiciona a coluna `drive_file_id TEXT` na tabela `backups`, permitindo armazenar chaves remotas opacas do Google Drive e OneDrive.
 5. **`005_games_unique_name_platform`:** Deduplica títulos de jogos com o mesmo nome e plataforma e cria o índice único `idx_games_name_platform`.
+6. **`006_ignored_locations`:** Cria a tabela `ignored_locations` (blacklist de caminhos removidos pelo usuário) com índice `COLLATE NOCASE`.
+7. **`007_backups_content_hash`:** Adiciona a coluna `content_hash TEXT` e o índice `idx_backups_content_hash` na tabela `backups`, viabilizando armazenamento imutável endereçado por hash BLAKE3 (`objects/`).
 
 ---
 

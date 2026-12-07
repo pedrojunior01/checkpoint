@@ -1,8 +1,8 @@
 # Relatório de Implementação e Status do Projeto — checkpoint
 
-**Versão Atual:** v1.0.1 (Estável)  
+**Versão Atual:** v1.1.0-beta.1  
 **Data do Relatório:** Dezembro 2026  
-**Status do Projeto:** Release oficial `v1.0.0` publicada com instalador Windows (`checkpoint-setup-v1.0.0.exe`), CI/CD 5/5 verde e 0 vulnerabilidades RustSec.
+**Status do Projeto:** Release estável `v1.0.1` publicada; branch `feat/v1.1-beta` (`1.1.0-beta.1`) com updater SHA-256, tradução de codinomes, renomeação inline e 0 vulnerabilidades RustSec.
 
 ---
 
@@ -10,7 +10,7 @@
 O **checkpoint** (estruturado internamente pelos crates `savevault-*`) é um sistema completo e modular escrito em **Rust**, desenvolvido prioritariamente para Windows 10/11 x64, projetado para:
 1. Detectar automaticamente jogos instalados no PC (Steam, GOG Galaxy, Emuladores, Heurística genérica e Ludusavi Manifest).
 2. Monitorar em tempo real os diretórios e arquivos de save de forma não-bloqueante e resiliente a travas do jogo (`ERROR_SHARING_VIOLATION`).
-3. Gerar snapshots versionados locais criptografados por hash **BLAKE3** com deduplicação perfeita.
+3. Gerar snapshots versionados locais com **integridade verificada por hash BLAKE3** (armazenamento imutável em `objects/` + camadas `latest`/`daily`, sem criptografia em repouso para manter pastas legíveis).
 4. Sincronizar os backups assincronamente com múltiplos provedores de nuvem (Google Drive via OAuth 2.0 PKCE e Microsoft OneDrive via detecção de pasta local e Microsoft Graph).
 5. Fornecer uma interface gráfica desktop nativa e moderna via **Tauri v2** + Vanilla JS/CSS, operando em segundo plano na bandeja do sistema (*System Tray*) com consumo ultraleve de RAM (15MB a 25MB).
 
@@ -21,19 +21,19 @@ O **checkpoint** (estruturado internamente pelos crates `savevault-*`) é um sis
 | Crate | Status | Cobertura / Entregas Principais |
 | :--- | :--- | :--- |
 | **`savevault-core`** | **100% Completo** | Modelos de domínio canônicos, manipulação lógica de caminhos Windows, detecção de arquivos internos e gerenciamento de Autostart (`HKCU\...\Run`). |
-| **`savevault-db`** | **100% Completo** | SQLite bundled em modo WAL, migrações determinísticas 001 a 005, índices `COLLATE NOCASE`, integridade `ON DELETE CASCADE` e repositórios com upsert idempotente. |
+| **`savevault-db`** | **100% Completo** | SQLite bundled em modo WAL, migrações determinísticas 001 a 007 (`ignored_locations` e `content_hash`), índices `COLLATE NOCASE`, integridade `ON DELETE CASCADE` e repositórios com upsert idempotente. |
 | **`savevault-discovery`** | **100% Completo** | Mapeamento Steam ACF/VDF, GOG Registry (32 e 64-bit), emuladores, heurística genérica anti-falsos-positivos e catálogo Ludusavi (+53.000 jogos). Suporte a arquivos únicos (.sl2, .sav, .dat). |
 | **`savevault-monitor`** | **100% Completo** | Scanner físico com limites de traversal, `FileDebouncer` com coalescência, `StabilityChecker` com retry exponencial contra sharing violations e watcher dinâmico de pastas recém-criadas. |
 | **`savevault-backup`** | **100% Completo** | Hashing BLAKE3 em streaming constante $O(1)$ de RAM, snapshots versionados (`latest` e `daily`), poda transacional e restauração segura em 4 etapas com Safety Backups. |
 | **`savevault-cloud`** | **100% Completo** | Abstração `CloudProvider`, detecção automática de pastas locais do OneDrive e Google Drive, clientes OAuth 2.0 PKCE com armazenamento seguro no Windows Credential Manager e manifesto central de Disaster Recovery (`savevault_manifest.json`). |
 | **`savevault-sync`** | **100% Completo** | Motor `SyncEngine` assíncrono com desacoplamento de lock do banco, retentativas com backoff exponencial (até 5 tentativas), dead-lettering e transações atômicas de upload/deleção. |
-| **`savevault-app`** | **100% Completo** | Orquestrador unificado do checkpoint, interface gráfica Tauri v2 Desktop (sem console CMD, frameless, temas claro/escuro), bandeja do sistema (*System Tray*), poda ativa de memória Working Set, 31 comandos IPC, `ui/models.rs`, logs rotativos e utilitários CLI (`scan_report`, `restore`, `--version`, `--help`). |
+| **`savevault-app`** | **100% Completo** | Orquestrador unificado do checkpoint, interface gráfica Tauri v2 Desktop (sem console CMD, frameless, temas claro/escuro), bandeja do sistema (*System Tray*), updater com verificação SHA-256, 36 comandos IPC, `ui/models.rs`, logs rotativos e utilitários CLI (`scan_report`, `restore`, `--version`, `--help`). |
 
 ---
 
 ## 3. Bateria de Testes Automatizados (QA)
 
-A suíte de testes automatizados conta com **100% de aprovação** (+245 testes em todos os crates do workspace):
+A suíte de testes automatizados conta com **100% de aprovação** (+255 testes em todos os crates do workspace, incluindo testes de segurança do servidor local, caminhos portáteis, objetos imutáveis BLAKE3, updater SHA-256 e contrato Frontend↔IPC):
 ```
 cargo test --workspace
 ```
@@ -80,8 +80,11 @@ cargo test --workspace
 - [x] Segurança e auditoria: CSP restrita, PKCE `S256` (RFC 7636), `serde_yaml_ng`, `rusqlite 0.43` (`libsqlite3-sys 0.40.0`), Dependabot e `cargo-audit` com **0 vulnerabilidades**.
 - [x] CI/CD completo no GitHub Actions (`.github/workflows/ci.yml` com build/smoke test Windows limpo e `release.yml`) e Release oficial `v1.0.0` publicada.
 
-### Roadmap sugerido (`v1.1`)
-- [ ] Auto-updater integrado (`tauri-plugin-updater`) consumindo GitHub Releases.
+### Entregas da `v1.1.0-beta.1` e Roadmap (`v1.2`)
+- [x] Verificador e instalador de atualizações via GitHub Releases (`updater.rs`) com verificação SHA-256, comparação SemVer de pré-release e cache de 6h.
+- [x] Tradução de codinomes de estúdio, subida de subpastas estruturais e renomeação inline de jogos na UI.
+- [x] Teste automatizado de contrato Frontend↔IPC (`tests/ipc_contract.rs`) e recuperação segura de `Mutex` no `savevault-monitor`.
 - [ ] Suporte a múltiplos perfis de save por jogo (slots manuais customizados).
 - [ ] Proteção da branch `main` exigindo aprovação do CI antes de merges.
+- [ ] Quebrar `ui/state.rs` e `main.rs` em módulos menores e avaliar atualização do `notify` 6 → 8.
 

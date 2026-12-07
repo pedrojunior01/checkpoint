@@ -31,7 +31,7 @@ const { invoke } = window.__TAURI__.core;
 const resultado = await invoke("nome_do_comando", { parametro: valor });
 ```
 
-Abaixo está a especificação completa de todos os **31 comandos IPC** registrados no backend (`tauri_app.rs`):
+Abaixo está a especificação completa de todos os **36 comandos IPC** registrados no backend (`tauri_app.rs`):
 
 | Comando | Parâmetros Rust / JS | Retorno (Rust / JS) | Descrição e Comportamento |
 | :--- | :--- | :--- | :--- |
@@ -53,6 +53,7 @@ Abaixo está a especificação completa de todos os **31 comandos IPC** registra
 | `backup_game_now` | `location_id: String` | `Result<String, String>` | Executa backup imediato de todos os arquivos de save de um jogo específico e enfileira sincronização em nuvem. |
 | `scan_games` | *(State Arc<DevUiState>)* | `Result<ScanResultView, String>` | Executa a varredura e descoberta multiplataforma (Steam, Epic, Xbox, GOG, EA, Ubisoft, emuladores e Ludusavi). |
 | `clean_unrecognized_games` | *(State Arc<DevUiState>)* | `Result<usize, String>` | Remove registros órfãos ou de jogos genéricos não mapeados do histórico da interface. |
+| `rename_game` | `location_id: String`, `new_name: String` | `Result<String, String>` | Renomeia o jogo associado à localização no SQLite (aplicando a todos os seus locais de save). |
 | `remove_game_location` | `location_id: String` | `Result<(), String>` | Remove o monitoramento de um jogo específico da base de dados e o adiciona à blacklist de ignorados. |
 | `get_ignored_locations` | *(State Arc<DevUiState>)* | `Result<Vec<IgnoredLocationView>, String>` | Lista os jogos/pastas atualmente presentes na blacklist (`ignored_locations`). |
 | `unignore_location` | `id: String` | `Result<(), String>` | Remove um item da blacklist para que possa voltar a ser descoberto e monitorado. |
@@ -66,6 +67,10 @@ Abaixo está a especificação completa de todos os **31 comandos IPC** registra
 | `restore_game_from_cloud` | `game_name: String`, `destination_path: String` | `Result<RestoreApiResponse, String>` | Restaura um jogo inteiro a partir da nuvem para uma pasta de destino (com validação anti-traversal, Safety Backup e rename atômico). |
 | `update_cloud_config` | `provider: Option<String>`, `local_sync_path: Option<String>`, `enabled: Option<bool>` | `Result<CloudConfigView, String>` | Atualiza os parâmetros de nuvem e notifica o `SyncWorker` em tempo de execução via canal interno. |
 | `resolve_game_cover` | `app_id: Option<String>`, `game_name: Option<String>` | `Result<Option<String>, String>` | Resolve a capa oficial via AppID, mapeamento de alias ou busca dinâmica na Steam Store Search API. |
+| `get_app_version` | *(nenhum)* | `String` | Retorna a versão compilada (`CARGO_PKG_VERSION`) do executável. |
+| `check_for_updates` | `force_refresh: Option<bool>` | `Result<UpdateCheckResult, String>` | Consulta a última Release oficial no GitHub (com cache de 6h em checagens silenciosas e comparação SemVer com pré-release). |
+| `install_update` | `installer_url: String`, `installer_name: String`, `installer_sha256_url: Option<String>` | `Result<(), String>` | Valida URL oficial, confere assinatura PE (`MZ`) e hash SHA-256, inicia o instalador Inno Setup e encerra o app graciosamente. |
+| `open_release_url` | `url: String` | `Result<(), String>` | Valida que a URL pertence às releases oficiais do repositório e abre no navegador padrão. |
 
 ---
 

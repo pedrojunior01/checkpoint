@@ -43,13 +43,13 @@ The repository is organized into 8 modular, decoupled crates:
 | Crate | Responsibility |
 | :--- | :--- |
 | `savevault-core` | Domain types, canonical Windows path handling, system autostart (`HKCU\...\Run`). |
-| `savevault-db` | Bundled SQLite in WAL mode, deterministic migrations (001-005), cascade deletions. |
+| `savevault-db` | Bundled SQLite in WAL mode, deterministic migrations (001-007), cascade deletions. |
 | `savevault-discovery` | Game & save detection: Steam (`.acf`/`.vdf`), GOG Registry, Emulators, Ludusavi manifest (+53k games), and safe heuristic scanners. |
 | `savevault-monitor` | Non-blocking Win32 file watcher (`ReadDirectoryChangesW`), debouncer, sharing violation handling (`ERROR_SHARING_VIOLATION`), and cache/noise pruning. |
-| `savevault-backup` | Streaming BLAKE3 cryptographic hashing, dual-tier snapshot retention (`latest` & `daily`), and 4-step atomic safe restore with safety backups. |
-| `savevault-cloud` | Cloud abstraction, automated local sync folder detection (Microsoft OneDrive & Google Drive), OAuth 2.0 PKCE, disaster recovery manifest (`savevault_manifest.json`). |
+| `savevault-backup` | Streaming BLAKE3 integrity hashing, content-addressed versioned objects (`objects/`) + `latest`/`daily` tiers, and 4-step atomic safe restore with safety backups. |
+| `savevault-cloud` | Cloud abstraction, automated local sync folder detection (Microsoft OneDrive & Google Drive), OAuth 2.0 PKCE S256, disaster recovery manifest (`savevault_manifest.json`). |
 | `savevault-sync` | Asynchronous transactional sync engine with exponential backoff retry and database lock decoupling. |
-| `savevault-app` | Orchestrator, Tauri v2 native desktop app, system tray, memory trimmer, 24 IPC commands, and headless CLI utilities. |
+| `savevault-app` | Orchestrator, Tauri v2 native desktop app, system tray, built-in GitHub Releases updater, 36 IPC commands, and headless CLI utilities. |
 
 Detailed architectural documents are available in the [`docs/`](docs/) directory:
 * [Architecture & Pipeline](docs/ARCHITECTURE.md)
@@ -100,7 +100,7 @@ Before opening a pull request, make sure all tests pass and code style guideline
 ```powershell
 cargo test --workspace
 ```
-*(Currently, 115+ automated tests must pass with zero failures).*
+*(Currently, 255+ automated tests across all 8 crates must pass with zero failures).*
 
 ### 2. Format checking
 ```powershell

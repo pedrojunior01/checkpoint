@@ -50,7 +50,7 @@ cargo run --package savevault-app --no-default-features
 
 ## 3. Execução de Testes Automatizados
 
-O **checkpoint** possui **100% de cobertura nos fluxos críticos** com mais de 110 testes automatizados:
+O **checkpoint** possui mais de 255 testes automatizados distribuídos pelos 8 crates do workspace (incluindo testes de integração, segurança, restauração e contrato IPC):
 
 ### 3.1. Rodar toda a suíte do workspace
 ```powershell

@@ -1,6 +1,6 @@
 # checkpoint — Documentação Técnica e Guia de Desenvolvimento
 
-Bem-vindo à documentação oficial do **checkpoint** (versão `v1.0.1`).  
+Bem-vindo à documentação oficial do **checkpoint** (versão `v1.1.0-beta.1`).  
 Este conjunto de documentos foi elaborado para desenvolvedores, arquitetos de software e contribuidores que desejam entender, estender ou manter o ecossistema do **checkpoint**.
 
 ---
@@ -24,8 +24,8 @@ A documentação está subdividida em guias temáticos para facilitar a navegaç
 | :--- | :--- |
 | **[Arquitetura do Sistema](ARCHITECTURE.md)** | Visão geral da arquitetura de software, diagrama de pipeline ponta a ponta, modelo de concorrência e decisões de design do checkpoint. |
 | **[Guia Detalhado dos Crates](CRATES_GUIDE.md)** | Análise módulo a módulo dos 8 crates do workspace Cargo, com tipos públicos, responsabilidades e casos de borda. |
-| **[Esquema do Banco de Dados](DATABASE_SCHEMA.md)** | Estrutura completa do SQLite (tabelas, chaves estrangeiras com `CASCADE`, migrações 001 a 005, índices `NOCASE` e integridade ACID). |
-| **[Frontend & Contrato IPC](FRONTEND_AND_IPC.md)** | Camada Desktop Tauri v2 do checkpoint, catálogo completo dos 31 comandos IPC, gerenciamento de estado (`DevUiState`), design system, modais e poda de memória. |
+| **[Esquema do Banco de Dados](DATABASE_SCHEMA.md)** | Estrutura completa do SQLite (tabelas, chaves estrangeiras com `CASCADE`, migrações 001 a 007, índices `NOCASE` e integridade ACID). |
+| **[Frontend & Contrato IPC](FRONTEND_AND_IPC.md)** | Camada Desktop Tauri v2 do checkpoint, catálogo completo dos 36 comandos IPC, gerenciamento de estado (`DevUiState`), design system, modais e poda de memória. |
 | **[Guia do Desenvolvedor & Contribuidor](DEVELOPMENT_GUIDE.md)** | Como configurar o ambiente, compilar (Desktop vs. Headless), rodar a suíte de testes, adicionar novos detectores de jogos e novos provedores de nuvem. |
 | **[Especificação & Requisitos](SPECIFICATION.md)** | Especificação canônica do produto checkpoint, proposta de valor, regras de negócio e limites de escopo. |
 | **[Status do Projeto & Roadmap](PROJECT_STATUS.md)** | Relatório do estado atual de entrega (`v1.0.0`), auditoria de qualidade, correções recentes e próximos passos. |
