@@ -473,8 +473,10 @@ pub fn get_app_version() -> String {
 }
 
 #[tauri::command]
-pub async fn check_for_updates() -> Result<crate::updater::UpdateCheckResult, String> {
-    crate::updater::check_for_updates()
+pub async fn check_for_updates(
+    force_refresh: Option<bool>,
+) -> Result<crate::updater::UpdateCheckResult, String> {
+    crate::updater::check_for_updates(force_refresh.unwrap_or(false))
         .await
         .map_err(|e| e.to_string())
 }
@@ -484,14 +486,19 @@ pub async fn install_update(
     app: tauri::AppHandle,
     installer_url: String,
     installer_name: String,
+    installer_sha256_url: Option<String>,
 ) -> Result<(), String> {
-    crate::updater::download_and_launch_installer(&installer_url, &installer_name)
-        .await
-        .map_err(|e| e.to_string())?;
+    crate::updater::download_and_launch_installer(
+        &installer_url,
+        &installer_name,
+        installer_sha256_url.as_deref(),
+    )
+    .await
+    .map_err(|e| e.to_string())?;
 
     // Encerra o app logo após iniciar o instalador para liberar o executável sem erro de arquivo travado
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_millis(450)).await;
+        tokio::time::sleep(std::time::Duration::from_millis(800)).await;
         app.exit(0);
     });
 

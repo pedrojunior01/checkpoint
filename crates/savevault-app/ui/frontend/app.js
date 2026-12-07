@@ -866,6 +866,17 @@ window.openGameDetails = function(locationId) {
                 showToast("Digite um nome válido para o jogo.", "error");
                 return;
             }
+            const oldName = titleEl?.textContent || loc.game_name || "este jogo";
+            if (newName === oldName) {
+                renameRow?.classList.add("hidden");
+                return;
+            }
+            const confirmed = await showConfirmDialog(
+                "Confirmar renomeação",
+                `Renomear "${oldName}" para "${newName}"?\n\nO novo nome será aplicado ao registro deste jogo e a todos os seus locais de save monitorados no checkpoint.`,
+                { confirmLabel: "Renomear" }
+            );
+            if (!confirmed) return;
             renameSaveBtn.disabled = true;
             try {
                 const updated = await invoke("rename_game", {
@@ -1741,7 +1752,7 @@ async function runUpdateCheck(silent = false) {
     }
 
     try {
-        const info = await invoke("check_for_updates");
+        const info = await invoke("check_for_updates", { forceRefresh: !silent });
         latestUpdateInfo = info;
 
         if (info.update_available) {
@@ -1826,9 +1837,10 @@ document.getElementById("btn-install-update")?.addEventListener("click", async (
     try {
         await invoke("install_update", {
             installerUrl: latestUpdateInfo.installer_url,
-            installerName: latestUpdateInfo.installer_name
+            installerName: latestUpdateInfo.installer_name,
+            installerSha256Url: latestUpdateInfo.installer_sha256_url || null
         });
-        showToast("Instalador iniciado! Fechando o checkpoint para atualizar...", "success");
+        showToast("Instalador verificado e iniciado! Fechando o checkpoint para atualizar...", "success");
     } catch (e) {
         showToast(`Falha ao baixar/iniciar atualização: ${e}`, "error");
         if (btn) {

@@ -105,6 +105,14 @@ if ($IsccExe) {
     & $IsccExe (Join-Path $RootDir "installer\checkpoint.iss")
     if ($LASTEXITCODE -eq 0) {
         Write-Host "  Instalador gerado com sucesso em dist!" -ForegroundColor Green
+        $SetupExeName = "checkpoint-setup-v" + $Version + ".exe"
+        $SetupExePath = Join-Path $DistDir $SetupExeName
+        if (Test-Path $SetupExePath) {
+            $SetupHash = (Get-FileHash -Path $SetupExePath -Algorithm SHA256).Hash
+            $SetupShaPath = $SetupExePath + ".sha256"
+            Set-Content -Path $SetupShaPath -Value ($SetupHash + "  " + $SetupExeName)
+            Write-Host "  SHA256 Instalador: $SetupHash" -ForegroundColor Green
+        }
     } else {
         Write-Warning "Falha ao gerar o instalador via Inno Setup."
     }

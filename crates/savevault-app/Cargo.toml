@@ -43,6 +43,7 @@ chrono = { workspace = true }
 thiserror = { workspace = true }
 serde_json = { workspace = true }
 reqwest = { workspace = true }
+sha2 = "0.10"
 dotenvy = "0.15.7"
 
 [target.'cfg(windows)'.dependencies]
