@@ -91,6 +91,10 @@ document.addEventListener("click", (event) => {
             }
             break;
         }
+        case "atividade-load-more":
+            atividadeVisibleLimit += 40;
+            renderAtividadeList();
+            break;
         case "open-cloud-modal":
             window.openCloudModal?.();
             break;
@@ -1060,6 +1064,7 @@ document.getElementById("btn-submit-add-game")?.addEventListener("click", async 
 // ── Aba: Atividade ────────────────────────────────────────────────────────────
 
 let cachedSnapshots = [];
+let atividadeVisibleLimit = 40;
 
 async function loadAtividade() {
     const container = document.getElementById("atividade-list");
@@ -1100,12 +1105,40 @@ function isAuxiliarySaveFile(fileName) {
         || lower.endsWith("enabledmods.json");
 }
 
+function formatCompactSaveLabel(rawFile) {
+    if (!rawFile) return "";
+    // Remove prefixo longo de SteamID64 (17 dígitos) para leitura mais limpa (mantido completo no tooltip)
+    return rawFile.replace(/^\d{15,20}[\\/]/, "");
+}
+
+function formatDateGroupLabel(isoString) {
+    if (!isoString) return "Anteriores";
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return "Anteriores";
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    if (d.toDateString() === today.toDateString()) return "Hoje";
+    if (d.toDateString() === yesterday.toDateString()) return "Ontem";
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+}
+
+function formatShortTime(isoString) {
+    if (!isoString) return "";
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
 function renderAtividadeList() {
     const container = document.getElementById("atividade-list");
     if (!container) return;
 
     const filterVal = document.getElementById("atividade-game-filter")?.value || "";
+    const searchQuery = (document.getElementById("atividade-search-input")?.value || "").trim().toLowerCase();
     const onlySaves = Boolean(document.getElementById("atividade-only-saves")?.checked);
+
     let filtered = filterVal
         ? cachedSnapshots.filter(s => s.game_name === filterVal)
         : cachedSnapshots;
@@ -1118,11 +1151,19 @@ function renderAtividadeList() {
         }
     }
 
+    if (searchQuery) {
+        filtered = filtered.filter(s =>
+            (s.game_name || "").toLowerCase().includes(searchQuery)
+            || (s.file_name || "").toLowerCase().includes(searchQuery)
+        );
+    }
+
     const subtitleEl = document.getElementById("atividade-count-subtitle");
     if (subtitleEl) {
-        subtitleEl.textContent = filtered.length < totalBeforeAux
-            ? `Exibindo ${filtered.length} saves principais (${totalBeforeAux - filtered.length} arquivos auxiliares ocultos)`
-            : `${filtered.length} backup(s) pronto(s) para restauração segura`;
+        const hiddenAux = onlySaves ? Math.max(0, totalBeforeAux - filtered.length) : 0;
+        subtitleEl.textContent = hiddenAux > 0 && !searchQuery
+            ? `Exibindo ${filtered.length} saves principais (${hiddenAux} auxiliares ocultos) · Restauração segura com Safety Backup`
+            : `${filtered.length} backup(s) pronto(s) para restauração segura (com Safety Backup automático)`;
     }
 
     if (!filtered || filtered.length === 0) {
@@ -1130,35 +1171,83 @@ function renderAtividadeList() {
         return;
     }
 
-    container.innerHTML = filtered.map(s => {
-        const rawName = s.game_name || "Arquivo de Save";
+    const visibleItems = filtered.slice(0, atividadeVisibleLimit);
+
+    // Agrupa por dia preservando a ordem cronológica decrescente
+    const groups = [];
+    const groupMap = new Map();
+    for (const s of visibleItems) {
+        const label = formatDateGroupLabel(s.created_at);
+        if (!groupMap.has(label)) {
+            const arr = [];
+            groupMap.set(label, arr);
+            groups.push({ label, items: arr });
+        }
+        groupMap.get(label).push(s);
+    }
+
+    const groupsHtml = groups.map(group => {
+        const rowsHtml = group.items.map(s => {
+            const rawName = s.game_name || "Arquivo de Save";
+            const fullFile = s.file_name || s.short_hash || "";
+            const compactFile = formatCompactSaveLabel(fullFile);
+            const ver = Number(s.version ?? 0);
+            const sizeText = s.size_formatted || formatBytes(s.size_bytes);
+            const hourText = formatShortTime(s.created_at) || timeAgo(s.created_at);
+
+            return `
+            <div class="activity-row">
+                <div class="activity-row-main">
+                    <span class="activity-dot" title="Backup íntegro"></span>
+                    <span class="activity-game-name">${escapeHtml(rawName)}</span>
+                    <span class="activity-file-path" title="${escapeHtml(fullFile)}">${escapeHtml(compactFile)}</span>
+                </div>
+                <div class="activity-row-meta">
+                    <span class="activity-ver-pill">v${ver}</span>
+                    <span class="activity-meta-text">${escapeHtml(sizeText)}</span>
+                    <span class="activity-meta-text" title="${escapeHtml(timeAgo(s.created_at))}">${escapeHtml(hourText)}</span>
+                    <button
+                        data-action="restore-snapshot"
+                        data-snapshot-id="${escapeHtml(s.id)}"
+                        data-game-name="${escapeHtml(rawName)}"
+                        data-version="${ver}"
+                        data-target-type=""
+                        class="btn-restore activity-restore-btn" title="Restaurar exatamente a versão ${ver} deste arquivo">
+                        Restaurar
+                    </button>
+                </div>
+            </div>`;
+        }).join("");
+
         return `
-        <div class="activity-item">
-            <div class="dot-indicator"></div>
-            <div class="game-info">
-                <p class="game-name">${escapeHtml(rawName)}</p>
-                <p class="game-subtext" style="font-family:ui-monospace, monospace;">${escapeHtml(s.file_name || s.short_hash || "")}</p>
-                <p class="game-subtext">${escapeHtml(s.size_formatted || formatBytes(s.size_bytes))} · Versão ${Number(s.version ?? 0)} · ${escapeHtml(timeAgo(s.created_at))}</p>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;">
-                <button
-                    data-action="restore-snapshot"
-                    data-snapshot-id="${escapeHtml(s.id)}"
-                    data-game-name="${escapeHtml(rawName)}"
-                    data-version="${Number(s.version ?? 0)}"
-                    data-target-type=""
-                    class="btn-restore" title="Restaurar exatamente esta versão histórica do save">
-                    Restaurar v${Number(s.version ?? 0)}
-                </button>
-            </div>
+        <div>
+            <div class="activity-date-label">${escapeHtml(group.label)}</div>
+            <div class="activity-group-card">${rowsHtml}</div>
         </div>`;
     }).join("");
+
+    const remaining = filtered.length - visibleItems.length;
+    const loadMoreHtml = remaining > 0
+        ? `<div style="display:flex;justify-content:center;padding:4px 0 8px;">
+            <button type="button" class="btn-secondary" data-action="atividade-load-more" style="font-size:12px;padding:6px 14px;">
+                Mostrar mais (${remaining} restantes)
+            </button>
+           </div>`
+        : "";
+
+    container.innerHTML = groupsHtml + loadMoreHtml;
 }
 
 document.getElementById("atividade-game-filter")?.addEventListener("change", () => {
+    atividadeVisibleLimit = 40;
     renderAtividadeList();
 });
 document.getElementById("atividade-only-saves")?.addEventListener("change", () => {
+    atividadeVisibleLimit = 40;
+    renderAtividadeList();
+});
+document.getElementById("atividade-search-input")?.addEventListener("input", () => {
+    atividadeVisibleLimit = 40;
     renderAtividadeList();
 });
 

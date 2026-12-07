@@ -452,6 +452,167 @@ html, body {
 }
 
 /* ── Activity / Restore Items ── */
+/* ── Compact Activity Feed ── */
+.activity-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.activity-select {
+  width: auto;
+  min-width: 175px;
+  max-width: 220px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+.activity-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 12px;
+  color: #475569;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+.activity-toggle-pill input {
+  cursor: pointer;
+  accent-color: #0284c7;
+}
+body.dark .activity-toggle-pill {
+  background: #131b2e;
+  border-color: #1e293b;
+  color: #94a3b8;
+}
+
+.activity-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.activity-date-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-bottom: 6px;
+  padding-left: 2px;
+}
+body.dark .activity-date-label {
+  color: #64748b;
+}
+
+.activity-group-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+body.dark .activity-group-card {
+  background: #131b2e;
+  border-color: #1e293b;
+}
+
+.activity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.12s ease;
+}
+.activity-row:last-child {
+  border-bottom: none;
+}
+.activity-row:hover {
+  background: #f8fafc;
+}
+body.dark .activity-row {
+  border-bottom-color: rgba(30, 41, 59, 0.85);
+}
+body.dark .activity-row:hover {
+  background: rgba(30, 41, 59, 0.55);
+}
+
+.activity-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.activity-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+}
+.activity-game-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+body.dark .activity-game-name {
+  color: #f1f5f9;
+}
+.activity-file-path {
+  font-family: ui-monospace, monospace;
+  font-size: 11.5px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+body.dark .activity-file-path {
+  color: #94a3b8;
+}
+
+.activity-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.activity-ver-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+body.dark .activity-ver-pill {
+  background: #1e293b;
+  color: #38bdf8;
+}
+.activity-meta-text {
+  font-size: 11.5px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.dark .activity-meta-text {
+  color: #94a3b8;
+}
+.activity-restore-btn {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  border-radius: 6px;
+}
+
 .activity-item {
   background: #ffffff;
   border: 1px solid #e2e8f0;
