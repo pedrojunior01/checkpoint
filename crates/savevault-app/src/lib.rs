@@ -9,6 +9,7 @@ pub mod reconciler;
 pub mod restore;
 pub mod sync_worker;
 pub mod ui;
+pub mod updater;
 
 pub use orchestrator::{discover_and_persist_saves, run_full_discovery, DiscoverySyncReport};
 pub use pipeline::{handle_stable_event, process_file, run_pipeline};

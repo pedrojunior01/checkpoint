@@ -467,6 +467,42 @@ pub async fn resolve_game_cover(
         .await)
 }
 
+#[tauri::command]
+pub fn get_app_version() -> String {
+    crate::updater::CURRENT_VERSION.to_string()
+}
+
+#[tauri::command]
+pub async fn check_for_updates() -> Result<crate::updater::UpdateCheckResult, String> {
+    crate::updater::check_for_updates()
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn install_update(
+    app: tauri::AppHandle,
+    installer_url: String,
+    installer_name: String,
+) -> Result<(), String> {
+    crate::updater::download_and_launch_installer(&installer_url, &installer_name)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    // Encerra o app logo após iniciar o instalador para liberar o executável sem erro de arquivo travado
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(450)).await;
+        app.exit(0);
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn open_release_url(url: String) -> Result<(), String> {
+    crate::updater::open_release_page(&url).map_err(|e| e.to_string())
+}
+
 // ── App Setup ────────────────────────────────────────────────────────────────
 
 /// Executa a interface gráfica Tauri integrada ao processo residente.
@@ -514,6 +550,10 @@ pub fn run_tauri_app(state: Arc<DevUiState>) -> anyhow::Result<()> {
             restore_game_from_cloud,
             update_cloud_config,
             resolve_game_cover,
+            get_app_version,
+            check_for_updates,
+            install_update,
+            open_release_url,
         ])
         .setup(|app| {
             // Mostra janela e dá foco

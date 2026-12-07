@@ -1711,12 +1711,141 @@ document.getElementById("btn-reconcile")?.addEventListener("click", async () => 
     }
 });
 
+// ── Verificação e Instalação de Atualizações (GitHub Releases) ───────────────
+
+let latestUpdateInfo = null;
+const DEFAULT_RELEASES_URL = "https://github.com/pedrojunior01/checkpoint/releases/latest";
+
+async function initAppVersion() {
+    const versionEl = document.getElementById("app-current-version");
+    try {
+        const ver = await invoke("get_app_version");
+        if (versionEl) versionEl.textContent = `v${ver}`;
+    } catch {
+        if (versionEl) versionEl.textContent = "—";
+    }
+}
+
+async function runUpdateCheck(silent = false) {
+    const checkBtn = document.getElementById("btn-check-updates");
+    const statusText = document.getElementById("update-status-text");
+    const panel = document.getElementById("update-available-panel");
+    const titleEl = document.getElementById("update-available-title");
+    const notesEl = document.getElementById("update-release-notes");
+    const installBtn = document.getElementById("btn-install-update");
+    const navBadge = document.getElementById("nav-config-update-badge");
+
+    if (!silent && checkBtn) {
+        checkBtn.disabled = true;
+        checkBtn.textContent = "Verificando...";
+    }
+
+    try {
+        const info = await invoke("check_for_updates");
+        latestUpdateInfo = info;
+
+        if (info.update_available) {
+            if (statusText) {
+                statusText.textContent = `Versão instalada: v${info.current_version} — Nova versão v${info.latest_version} disponível!`;
+            }
+            if (titleEl) {
+                titleEl.textContent = `Nova versão v${info.latest_version} disponível`;
+            }
+            if (notesEl) {
+                if (info.release_notes && info.release_notes.trim()) {
+                    notesEl.textContent = info.release_notes.trim();
+                    notesEl.classList.remove("hidden");
+                } else {
+                    notesEl.classList.add("hidden");
+                }
+            }
+            if (installBtn) {
+                installBtn.textContent = info.installer_url
+                    ? `Baixar e Instalar v${info.latest_version}`
+                    : "Abrir Download no GitHub";
+            }
+            panel?.classList.remove("hidden");
+            navBadge?.classList.remove("hidden");
+            if (!silent) {
+                showToast(`Nova versão v${info.latest_version} disponível!`, "info");
+            }
+        } else {
+            if (statusText) {
+                statusText.textContent = `Versão instalada: v${info.current_version} — Você já está na versão mais recente.`;
+            }
+            panel?.classList.add("hidden");
+            navBadge?.classList.add("hidden");
+            if (!silent) {
+                showToast(`Você já está na versão mais recente (v${info.current_version}).`, "success");
+            }
+        }
+    } catch (e) {
+        if (!silent) {
+            showToast(`Não foi possível verificar atualizações: ${e}`, "error");
+        }
+    } finally {
+        if (!silent && checkBtn) {
+            checkBtn.disabled = false;
+            checkBtn.textContent = "Verificar Atualizações";
+        }
+    }
+}
+
+document.getElementById("btn-check-updates")?.addEventListener("click", () => {
+    runUpdateCheck(false);
+});
+
+document.getElementById("btn-open-releases-github")?.addEventListener("click", () => {
+    const url = latestUpdateInfo?.release_url || DEFAULT_RELEASES_URL;
+    invoke("open_release_url", { url }).catch((e) =>
+        showToast(`Erro ao abrir página no GitHub: ${e}`, "error")
+    );
+});
+
+document.getElementById("btn-install-update")?.addEventListener("click", async () => {
+    if (!latestUpdateInfo) return;
+    if (!latestUpdateInfo.installer_url || !latestUpdateInfo.installer_name) {
+        invoke("open_release_url", {
+            url: latestUpdateInfo.release_url || DEFAULT_RELEASES_URL
+        }).catch((e) => showToast(`Erro ao abrir página de release: ${e}`, "error"));
+        return;
+    }
+
+    const confirmed = await showConfirmDialog(
+        `Atualizar para v${latestUpdateInfo.latest_version}`,
+        `O instalador oficial (${latestUpdateInfo.installer_name}) será baixado diretamente do GitHub.\n\nAssim que o instalador abrir, o checkpoint será encerrado automaticamente para aplicar a atualização com segurança.`,
+        { confirmLabel: "Baixar e Instalar" }
+    );
+    if (!confirmed) return;
+
+    const btn = document.getElementById("btn-install-update");
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Baixando instalador...";
+    }
+    try {
+        await invoke("install_update", {
+            installerUrl: latestUpdateInfo.installer_url,
+            installerName: latestUpdateInfo.installer_name
+        });
+        showToast("Instalador iniciado! Fechando o checkpoint para atualizar...", "success");
+    } catch (e) {
+        showToast(`Falha ao baixar/iniciar atualização: ${e}`, "error");
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = `Baixar e Instalar v${latestUpdateInfo.latest_version}`;
+        }
+    }
+});
+
 // ── Inicialização ────────────────────────────────────────────────────────────
 
 document.addEventListener("DOMContentLoaded", () => {
     initTheme();
+    initAppVersion();
     showTab("nav-inicio");
     loadInicio();
+    setTimeout(() => runUpdateCheck(true), 3000);
     setInterval(() => {
         const activeTab = document.querySelector(".nav-item.active")?.id;
         if (activeTab === "nav-inicio") {
