@@ -836,6 +836,54 @@ window.openGameDetails = function(locationId) {
     const openBtn = document.getElementById("btn-details-open-folder");
 
     if (titleEl) titleEl.textContent = loc.game_name || "Detalhes do Jogo";
+
+    // Controle de renomeação inline do jogo
+    const renameRow = document.getElementById("details-rename-row");
+    const renameInput = document.getElementById("details-rename-input");
+    const renameToggleBtn = document.getElementById("btn-details-rename-toggle");
+    const renameSaveBtn = document.getElementById("btn-details-rename-save");
+    const renameCancelBtn = document.getElementById("btn-details-rename-cancel");
+    if (renameRow) renameRow.classList.add("hidden");
+    if (renameInput) renameInput.value = loc.game_name || "";
+    if (renameToggleBtn) {
+        renameToggleBtn.onclick = () => {
+            if (!renameRow) return;
+            renameRow.classList.toggle("hidden");
+            if (!renameRow.classList.contains("hidden") && renameInput) {
+                renameInput.value = titleEl?.textContent || loc.game_name || "";
+                renameInput.focus();
+                renameInput.select();
+            }
+        };
+    }
+    if (renameCancelBtn) {
+        renameCancelBtn.onclick = () => renameRow?.classList.add("hidden");
+    }
+    if (renameSaveBtn) {
+        renameSaveBtn.onclick = async () => {
+            const newName = (renameInput?.value || "").trim();
+            if (!newName) {
+                showToast("Digite um nome válido para o jogo.", "error");
+                return;
+            }
+            renameSaveBtn.disabled = true;
+            try {
+                const updated = await invoke("rename_game", {
+                    locationId: String(loc.id),
+                    newName
+                });
+                if (titleEl) titleEl.textContent = updated;
+                renameRow?.classList.add("hidden");
+                showToast(`Jogo renomeado para "${updated}".`, "success");
+                await loadJogos();
+                await loadInicio();
+            } catch (err) {
+                showToast(`Erro ao renomear jogo: ${err}`, "error");
+            } finally {
+                renameSaveBtn.disabled = false;
+            }
+        };
+    }
     if (pathEl) pathEl.textContent = loc.path || "—";
     if (filesEl) filesEl.textContent = `${loc.monitored_files_count ?? 0} arquivo(s)`;
     if (backupEl) backupEl.textContent = loc.last_backup_time ? timeAgo(loc.last_backup_time) : "Nenhum";

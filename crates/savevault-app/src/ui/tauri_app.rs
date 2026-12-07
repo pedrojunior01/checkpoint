@@ -326,6 +326,19 @@ pub async fn clean_unrecognized_games(
 }
 
 #[tauri::command]
+pub async fn rename_game(
+    state: State<'_, Arc<DevUiState>>,
+    location_id: String,
+    new_name: String,
+) -> Result<String, String> {
+    let id = Uuid::parse_str(&location_id).map_err(|e| e.to_string())?;
+    state
+        .rename_game_location(id, &new_name)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn remove_game_location(
     state: State<'_, Arc<DevUiState>>,
     location_id: String,
@@ -487,6 +500,7 @@ pub fn run_tauri_app(state: Arc<DevUiState>) -> anyhow::Result<()> {
             backup_game_now,
             scan_games,
             clean_unrecognized_games,
+            rename_game,
             remove_game_location,
             get_ignored_locations,
             unignore_location,

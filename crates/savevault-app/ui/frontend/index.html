@@ -403,10 +403,18 @@
 <div id="modal-game-details" class="modal-overlay hidden">
   <div class="modal-container">
     <div class="modal-header">
-      <h3 id="modal-details-title" class="modal-title">Detalhes do Jogo</h3>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+        <h3 id="modal-details-title" class="modal-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Detalhes do Jogo</h3>
+        <button id="btn-details-rename-toggle" type="button" class="btn-secondary" style="font-size:11px;padding:3px 8px;flex-shrink:0;" title="Renomear este jogo">Renomear</button>
+      </div>
       <button id="btn-close-details" class="modal-close-btn">✕</button>
     </div>
     <div class="modal-body">
+      <div id="details-rename-row" class="hidden" style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="details-rename-input" class="config-input" style="flex:1;" maxlength="120" placeholder="Digite o nome oficial do jogo" />
+        <button id="btn-details-rename-save" type="button" class="btn-primary" style="padding:7px 12px;font-size:12px;">Salvar</button>
+        <button id="btn-details-rename-cancel" type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;">Cancelar</button>
+      </div>
       <div>
         <span class="config-label">Caminho de Salvamento</span>
         <p id="modal-details-path" class="modal-path-text" style="font-family:ui-monospace, monospace;font-size:12px;margin-top:4px;word-break:break-all;"></p>

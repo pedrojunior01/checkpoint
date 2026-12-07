@@ -52,6 +52,7 @@ pub fn map_game_name_to_steam_id(name: &str) -> Option<&'static str> {
             Some("1374490")
         }
         "pioneergame" | "pioneer" | "arc raiders" => Some("1808500"),
+        "discovery" | "the finals" => Some("2073850"),
         "dysmantle" => Some("846770"),
         "sekiro" | "sekiro: shadows die twice" | "sekiro shadows die twice" => Some("814380"),
         "elden ring" | "eldenring" => Some("1245620"),
@@ -1127,6 +1128,41 @@ impl DevUiState {
     /// Remove um jogo/local de save do monitoramento a pedido do usuário.
     /// Registra o caminho na lista de locais ignorados para que futuras varreduras automáticas
     /// não o re-adicionem involuntariamente.
+    /// Renomeia o jogo associado a uma `save_location` (útil para corrigir codinomes de estúdio ou nomes genéricos).
+    pub async fn rename_game_location(&self, location_id: Uuid, new_name: &str) -> Result<String> {
+        let trimmed = new_name.trim();
+        if trimmed.is_empty() {
+            anyhow::bail!("O nome do jogo não pode ficar vazio.");
+        }
+        if trimmed.len() > 120 {
+            anyhow::bail!("O nome do jogo deve ter no máximo 120 caracteres.");
+        }
+
+        let (game_id, old_name) = {
+            let conn = self.db.lock().await;
+            let loc_repo = SaveLocationsRepo::new(&conn);
+            let loc = loc_repo
+                .find_by_id(location_id)?
+                .ok_or_else(|| anyhow::anyhow!("Local de save não encontrado."))?;
+            let games_repo = GamesRepo::new(&conn);
+            let game = games_repo
+                .find_by_id(loc.game_id)?
+                .ok_or_else(|| anyhow::anyhow!("Jogo não encontrado."))?;
+            let old = game.name.clone();
+            games_repo.update_name(game.id, trimmed)?;
+            (game.id, old)
+        };
+
+        self.record_event(
+            DevUiEventLevel::Info,
+            format!("Jogo renomeado: '{}' → '{}'", old_name, trimmed),
+            Some(game_id.to_string()),
+        )
+        .await;
+
+        Ok(trimmed.to_string())
+    }
+
     pub async fn remove_game_location(&self, location_id: Uuid) -> Result<()> {
         let conn = self.db.lock().await;
 

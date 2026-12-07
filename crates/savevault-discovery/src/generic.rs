@@ -113,6 +113,14 @@ impl GenericDetector {
 
                 // Nome do jogo inferido pelo nome da pasta-pai da pasta de saves
                 let game_name = infer_game_name(&candidate.path);
+                if is_generic_non_game_name(&game_name) {
+                    debug!(
+                        "Generic: descartando candidato com nome genérico '{}' ({}).",
+                        game_name,
+                        candidate.path.display()
+                    );
+                    continue;
+                }
                 let confidence = candidate.confidence;
 
                 debug!(
@@ -460,6 +468,12 @@ fn should_skip_dir(path: &Path, root: &Path) -> bool {
         "cargo",
         "rustup",
         "vscode",
+        "embody",
+        "razer",
+        "logitech",
+        "corsair",
+        "steelseries",
+        "overwolf",
     ];
 
     for comp in relative.components() {
@@ -471,9 +485,91 @@ fn should_skip_dir(path: &Path, root: &Path) -> bool {
     false
 }
 
+/// Subpastas estruturais que NÃO devem virar o nome do jogo (o detector sobe um nível
+/// para buscar o nome da pasta-pai real do jogo, preservando a pasta de save original).
+const STRUCTURAL_SUBDIRS: &[&str] = &[
+    "saved",
+    "data",
+    "runtime",
+    "config",
+    "configs",
+    "local",
+    "user",
+    "users",
+    "userdata",
+    "profile",
+    "profiles",
+    "common",
+    "shared",
+    "engine",
+    "content",
+    "binaries",
+    "win64",
+    "win32",
+    "windows",
+    "windowsnoeditor",
+    "defaultcompany",
+    "steam",
+    "epic",
+    "gog",
+    "remote",
+];
+
+/// Nomes genéricos de raízes do Windows ou categorias que nunca representam um jogo real.
+pub fn is_generic_non_game_name(name: &str) -> bool {
+    let lower = name.trim().to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "" | "appdata"
+            | "local"
+            | "locallow"
+            | "roaming"
+            | "documents"
+            | "documentos"
+            | "saved games"
+            | "jogos salvos"
+            | "my games"
+            | "users"
+            | "user"
+            | "public"
+            | "programdata"
+            | "data"
+            | "runtime"
+            | "saved"
+            | "saves"
+            | "savegames"
+            | "common"
+            | "shared"
+            | "config"
+            | "jogo desconhecido"
+    )
+}
+
+/// Traduz codinomes conhecidos de projetos Unreal Engine / abreviações de estúdio
+/// para o nome comercial oficial do jogo.
+pub fn resolve_known_codename(raw_name: &str) -> Option<&'static str> {
+    let lower = raw_name.trim().to_ascii_lowercase();
+    match lower.as_str() {
+        "pioneergame" | "pioneer" => Some("ARC Raiders"),
+        "discovery" => Some("THE FINALS"),
+        "kofxv" | "kof xv" => Some("THE KING OF FIGHTERS XV"),
+        "rsdragonwilds" | "dragonwilds" => Some("RuneScape: Dragonwilds"),
+        "mortalshell2" => Some("Mortal Shell II"),
+        "mortalshell" => Some("Mortal Shell"),
+        "spacemarine2" => Some("Warhammer 40,000: Space Marine 2"),
+        "armoredcore6" | "armoredcorevi" => Some("ARMORED CORE VI FIRES OF RUBICON"),
+        "eldenring" => Some("ELDEN RING"),
+        "streetfighter6" | "sf6" => Some("Street Fighter 6"),
+        "aion2" => Some("AION 2"),
+        _ => None,
+    }
+}
+
 /// Infere o nome de um jogo pelo nome da pasta-pai da pasta de saves.
 ///
 /// Ex: `Documents/The Witcher 3/saves/` → "The Witcher 3"
+/// Ex: `AppData/Local/MeuJogo/Data/` → "MeuJogo" (sem bloquear a pasta de save `Data`)
+/// Ex: `AppData/Local/PioneerGame/Saved/SaveGames/` → "ARC Raiders"
 pub fn infer_game_name(save_path: &Path) -> String {
     // Tenta subir na hierarquia para encontrar um nome de jogo significativo
     let mut current = save_path;
@@ -485,13 +581,13 @@ pub fn infer_game_name(save_path: &Path) -> String {
             .unwrap_or("")
             .to_string();
 
+        let lower = name.to_ascii_lowercase();
         let is_numeric = !name.is_empty() && name.chars().all(|c| c.is_ascii_digit());
-        let has_save_hint = SAVE_DIR_HINTS
-            .iter()
-            .any(|h| name.to_lowercase().contains(h));
+        let has_save_hint = SAVE_DIR_HINTS.iter().any(|h| lower.contains(h));
+        let is_structural = STRUCTURAL_SUBDIRS.contains(&lower.as_str());
 
-        // Se o nome da pasta é puramente numérico (ex: "0", "1", slot de save), um hint de save (ex: "saves"), ou empresa genérica da Unity ("DefaultCompany"), sobe um nível
-        if is_numeric || has_save_hint || name.eq_ignore_ascii_case("defaultcompany") {
+        // Se o nome da pasta é puramente numérico (slot), hint de save ou subpasta estrutural (ex: Data, Saved), sobe um nível
+        if is_numeric || has_save_hint || is_structural {
             match current.parent() {
                 Some(p) if p != current => {
                     current = p;
@@ -501,8 +597,11 @@ pub fn infer_game_name(save_path: &Path) -> String {
             }
         }
 
-        // Nome encontrado
+        // Nome encontrado: traduz codinome conhecido se aplicável
         if !name.is_empty() {
+            if let Some(official) = resolve_known_codename(&name) {
+                return official.to_string();
+            }
             return name;
         }
 
@@ -510,10 +609,12 @@ pub fn infer_game_name(save_path: &Path) -> String {
     }
 
     // Fallback: usa o nome da pasta de saves diretamente
-    save_path
+    let fallback = save_path
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("Jogo Desconhecido")
+        .unwrap_or("Jogo Desconhecido");
+    resolve_known_codename(fallback)
+        .unwrap_or(fallback)
         .to_string()
 }
 
@@ -703,5 +804,35 @@ mod tests {
             "Pastas de programas/dev/dat genéricos não devem ser detectadas como jogos: {:?}",
             candidates.iter().map(|c| &c.path).collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn infer_game_name_resolves_codenames_and_climbs_structural_dirs() {
+        // Codinomes Unreal Engine traduzidos para nome oficial
+        assert_eq!(
+            infer_game_name(Path::new(
+                r"C:\Users\Pedro\AppData\Local\PioneerGame\Saved\SaveGames"
+            )),
+            "ARC Raiders"
+        );
+        assert_eq!(
+            infer_game_name(Path::new(
+                r"C:\Users\Pedro\AppData\Local\Discovery\Saved\SaveGames"
+            )),
+            "THE FINALS"
+        );
+
+        // Subpasta estrutural `Data` sobe para o nome real do jogo (sem perder a pasta de save)
+        assert_eq!(
+            infer_game_name(Path::new(r"C:\Users\Pedro\AppData\Local\MeuJogo\Data")),
+            "MeuJogo"
+        );
+
+        // Pasta solta `AppData\Local\Runtime` ou `AppData\Local\Data` cai em nome genérico de raiz
+        let bad1 = infer_game_name(Path::new(r"C:\Users\Pedro\AppData\Local\Runtime"));
+        assert!(is_generic_non_game_name(&bad1));
+
+        let bad2 = infer_game_name(Path::new(r"C:\Users\Pedro\AppData\Local\Data"));
+        assert!(is_generic_non_game_name(&bad2));
     }
 }

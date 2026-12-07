@@ -225,6 +225,7 @@ html, body {
   flex-direction: column;
   gap: 20px;
 }
+.hidden,
 .tab-content.hidden {
   display: none !important;
 }
