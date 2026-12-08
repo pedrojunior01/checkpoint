@@ -75,6 +75,127 @@ fn infer_location_type(path: &std::path::Path) -> SaveLocationType {
     }
 }
 
+/// Verifica se `raw_folder` (ex: `RaccoonGame`, `PioneerGame`) corresponde
+/// a algum jogo oficialmente instalado no Steam/GOG (por nome, codinome conhecido,
+/// pasta raiz de instalação, subpasta de projeto UE ou executável/uproject).
+///
+/// Retorna `Some(game)` somente quando há correspondência única e inequívoca.
+pub fn match_installed_game_for_save_path<'a>(
+    save_path: &std::path::Path,
+    installed_games: &[(&'a Game, Option<&std::path::PathBuf>)],
+) -> Option<&'a Game> {
+    let raw_folder = generic::infer_raw_game_folder_name(save_path);
+    if generic::is_generic_non_game_name(&raw_folder) {
+        return None;
+    }
+
+    let raw_lower = raw_folder.trim().to_ascii_lowercase();
+    if raw_lower.len() < 3 {
+        return None;
+    }
+
+    // Subpastas estruturais genéricas que não identificam um jogo por si só dentro do install_path
+    const IGNORED_INSTALL_SUBDIRS: &[&str] = &[
+        "engine",
+        "binaries",
+        "content",
+        "config",
+        "saves",
+        "save",
+        "savegames",
+        "saved",
+        "data",
+        "logs",
+        "windows",
+        "windowsnoeditor",
+        "redist",
+        "_commonredist",
+        "directx",
+        "dotnet",
+        "vcredist",
+        "plugins",
+        "intermediate",
+    ];
+    if IGNORED_INSTALL_SUBDIRS.contains(&raw_lower.as_str()) {
+        return None;
+    }
+
+    let codename_official = generic::resolve_known_codename(&raw_folder);
+    let mut matched: Vec<&'a Game> = Vec::new();
+
+    for &(game, install_path_opt) in installed_games {
+        let mut is_match = false;
+
+        // 1. Nome oficial traduzido por codinome coincide com o nome do jogo instalado
+        if let Some(official) = codename_official {
+            if game.name.eq_ignore_ascii_case(official) {
+                is_match = true;
+            }
+        }
+
+        // 2. Nome bruto da pasta de save coincide com o nome do jogo instalado
+        if !is_match && game.name.eq_ignore_ascii_case(&raw_folder) {
+            is_match = true;
+        }
+
+        // 3. Correlação física no diretório de instalação do jogo (ex.: UE <InstallDir>/<Codename>/)
+        if !is_match {
+            if let Some(install_path) = install_path_opt {
+                if install_path.exists() {
+                    if let Some(dir_name) = install_path.file_name().and_then(|n| n.to_str()) {
+                        if dir_name.eq_ignore_ascii_case(&raw_folder) {
+                            is_match = true;
+                        }
+                    }
+
+                    if !is_match {
+                        if let Ok(entries) = std::fs::read_dir(install_path) {
+                            for entry in entries.flatten() {
+                                let entry_name = entry.file_name();
+                                let entry_str = entry_name.to_string_lossy();
+                                let entry_path = entry.path();
+                                if entry_path.is_dir() && entry_str.eq_ignore_ascii_case(&raw_folder)
+                                {
+                                    is_match = true;
+                                    break;
+                                }
+                                if entry_path.is_file() {
+                                    if let Some(ext) =
+                                        entry_path.extension().and_then(|e| e.to_str())
+                                    {
+                                        if ext.eq_ignore_ascii_case("uproject")
+                                            || ext.eq_ignore_ascii_case("exe")
+                                        {
+                                            if let Some(stem) =
+                                                entry_path.file_stem().and_then(|s| s.to_str())
+                                            {
+                                                if stem.eq_ignore_ascii_case(&raw_folder) {
+                                                    is_match = true;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if is_match && !matched.iter().any(|g| g.id == game.id) {
+            matched.push(game);
+        }
+    }
+
+    if matched.len() == 1 {
+        Some(matched[0])
+    } else {
+        None
+    }
+}
+
 /// Resultado de uma operação de discovery.
 #[derive(Debug)]
 pub struct DiscoveryResult {
@@ -330,10 +451,16 @@ pub async fn run_all(cache_dir: &std::path::Path) -> Result<DiscoveryResult> {
     }
 
     // ------------------------------------------------------------------
-    // 6. Adiciona jogos e locais do Detector Genérico (Com Deduplicação)
+    // 6. Adiciona jogos e locais do Detector Genérico (Com Deduplicação e Correlação Steam/GOG)
     // ------------------------------------------------------------------
+    let installed_game_refs: Vec<(&Game, Option<&std::path::PathBuf>)> = steam_infos
+        .iter()
+        .map(|s| (&s.game, s.install_path.as_ref()))
+        .chain(gog_infos.iter().map(|g| (&g.game, g.install_path.as_ref())))
+        .collect();
+
     let mut generic_duplicates_skipped = 0usize;
-    for info in generic_infos {
+    for mut info in generic_infos {
         let mut is_duplicate = false;
         for loc in &info.save_locations {
             for existing in &save_locations {
@@ -349,15 +476,35 @@ pub async fn run_all(cache_dir: &std::path::Path) -> Result<DiscoveryResult> {
             }
         }
 
-        if !is_duplicate {
-            save_locations.extend(info.save_locations);
-            games.push(info.game);
-        } else {
+        if is_duplicate {
             generic_duplicates_skipped += 1;
             tracing::debug!(
                 "Jogo genérico '{}' ignorado por sobrepor caminho de jogo oficial.",
                 info.game.name
             );
+            continue;
+        }
+
+        // Tenta correlacionar o save genérico (ex: AppData\Local\RaccoonGame\Saved\SaveGames)
+        // com algum jogo instalado da Steam ou GOG (ex: steamapps\common\Dumpster Gang\RaccoonGame)
+        let matched_official = info.save_locations.iter().find_map(|loc| {
+            match_installed_game_for_save_path(&loc.path, &installed_game_refs)
+        });
+
+        if let Some(official_game) = matched_official {
+            tracing::info!(
+                "Generic '{}' associado automaticamente ao jogo oficial '{}' ({:?}).",
+                info.game.name,
+                official_game.name,
+                official_game.platform
+            );
+            for loc in &mut info.save_locations {
+                loc.game_id = official_game.id;
+            }
+            save_locations.extend(info.save_locations);
+        } else {
+            save_locations.extend(info.save_locations);
+            games.push(info.game);
         }
     }
     if generic_duplicates_skipped > 0 {
