@@ -440,6 +440,7 @@
         <button id="btn-details-rename-save" type="button" class="btn-primary" style="padding:7px 12px;font-size:12px;">Salvar</button>
         <button id="btn-details-rename-cancel" type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;">Cancelar</button>
       </div>
+      <span class="config-help" id="details-rename-help" style="display:none;">Renomeia o jogo e suas pastas de backup local e na nuvem.</span>
       <div>
         <span class="config-label">Caminho de Salvamento</span>
         <p id="modal-details-path" class="modal-path-text" style="font-family:ui-monospace, monospace;font-size:12px;margin-top:4px;word-break:break-all;"></p>
@@ -516,6 +517,27 @@
     <div class="modal-footer">
       <button id="btn-cancel-cloud" class="btn-secondary">Cancelar</button>
       <button id="btn-save-cloud" class="btn-primary">Salvar Provedor</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal: Renomear Jogo ── -->
+<div id="modal-rename-game" class="modal-overlay hidden">
+  <div class="modal-container" style="max-width:440px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Renomear Jogo</h3>
+      <button id="btn-close-rename-game" type="button" class="modal-close-btn">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="config-label" for="rename-game-input" style="display:block;margin-bottom:4px;">Nome do Jogo</label>
+        <input type="text" id="rename-game-input" class="config-input" maxlength="120" placeholder="Ex: Dumpster Gang, ARC Raiders..." />
+        <span class="config-help" style="display:block;margin-top:6px;">O novo nome será aplicado na interface, na pasta de backups locais e na pasta da nuvem.</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-cancel-rename-game" type="button" class="btn-secondary">Cancelar</button>
+      <button id="btn-submit-rename-game" type="button" class="btn-primary">Salvar Nome</button>
     </div>
   </div>
 </div>

@@ -28,6 +28,10 @@ document.addEventListener("click", (event) => {
                 document.getElementById("btn-open-add-game")?.click();
             }
             break;
+        case "rename-game":
+            event.stopPropagation();
+            window.openRenameGameModal?.(actionEl.dataset.locId || "", actionEl.dataset.gameName || "");
+            break;
         case "delete-game":
             event.stopPropagation();
             window.confirmDeleteGame?.(actionEl.dataset.locId || "", actionEl.dataset.gameName || "");
@@ -718,6 +722,9 @@ function renderJogosList(query = "") {
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
                 <span class="badge-synced">Monitorado</span>
+                <button class="btn-secondary" style="padding:5px 8px;font-size:12px;display:inline-flex;align-items:center;" title="Renomear jogo e pasta de backup" data-action="rename-game" data-loc-id="${escapeHtml(loc.id)}" data-game-name="${escapeHtml(rawName)}">
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
                 <button class="btn-secondary" style="padding:5px 8px;font-size:12px;color:#ef4444;border-color:rgba(239,68,68,0.25);display:inline-flex;align-items:center;" title="Remover jogo do monitoramento" data-action="delete-game" data-loc-id="${escapeHtml(loc.id)}" data-game-name="${escapeHtml(rawName)}">
                     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                 </button>
@@ -825,6 +832,89 @@ document.getElementById("btn-clean-games")?.addEventListener("click", async () =
 });
 
 
+// ── Renomear Jogo (Compartilhado entre Card e Modal de Detalhes) ─────────────
+
+async function submitGameRename(locationId, oldName, rawNewName, triggerBtn = null) {
+    const newName = (rawNewName || "").trim();
+    if (!newName) {
+        showToast("Digite um nome válido para o jogo.", "error");
+        return null;
+    }
+    if (newName === oldName) {
+        return newName;
+    }
+    const confirmed = await showConfirmDialog(
+        "Confirmar renomeação",
+        `Renomear "${oldName}" para "${newName}"?\n\nO novo nome será aplicado ao jogo, aos seus locais de save monitorados, à pasta de backups locais e à pasta na nuvem.`,
+        { confirmLabel: "Renomear" }
+    );
+    if (!confirmed) return null;
+
+    if (triggerBtn) triggerBtn.disabled = true;
+    try {
+        const updated = await invoke("rename_game", {
+            locationId: String(locationId),
+            newName
+        });
+        showToast(`Jogo renomeado para "${updated}".`, "success");
+        await loadJogos();
+        await loadInicio();
+        if (document.getElementById("tab-atividade") && !document.getElementById("tab-atividade").classList.contains("hidden")) {
+            await loadAtividade();
+        }
+        return updated;
+    } catch (err) {
+        showToast(`Erro ao renomear jogo: ${err}`, "error");
+        return null;
+    } finally {
+        if (triggerBtn) triggerBtn.disabled = false;
+    }
+}
+
+let pendingRenameTarget = null;
+
+window.openRenameGameModal = function(locationId, currentName) {
+    const modal = document.getElementById("modal-rename-game");
+    const input = document.getElementById("rename-game-input");
+    if (!modal || !input) return;
+    pendingRenameTarget = { locationId, oldName: currentName || "este jogo" };
+    input.value = currentName || "";
+    modal.classList.remove("hidden");
+    input.focus();
+    input.select();
+};
+
+function closeRenameGameModal() {
+    document.getElementById("modal-rename-game")?.classList.add("hidden");
+    pendingRenameTarget = null;
+}
+
+document.getElementById("btn-close-rename-game")?.addEventListener("click", closeRenameGameModal);
+document.getElementById("btn-cancel-rename-game")?.addEventListener("click", closeRenameGameModal);
+document.getElementById("btn-submit-rename-game")?.addEventListener("click", async () => {
+    if (!pendingRenameTarget) return;
+    const input = document.getElementById("rename-game-input");
+    const btn = document.getElementById("btn-submit-rename-game");
+    const updated = await submitGameRename(
+        pendingRenameTarget.locationId,
+        pendingRenameTarget.oldName,
+        input?.value,
+        btn
+    );
+    if (updated) {
+        closeRenameGameModal();
+    }
+});
+document.getElementById("rename-game-input")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("btn-submit-rename-game")?.click();
+    } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeRenameGameModal();
+    }
+});
+
 // ── Modal: Detalhes do Jogo ──────────────────────────────────────────────────
 
 window.openGameDetails = function(locationId) {
@@ -843,17 +933,23 @@ window.openGameDetails = function(locationId) {
 
     // Controle de renomeação inline do jogo
     const renameRow = document.getElementById("details-rename-row");
+    const renameHelp = document.getElementById("details-rename-help");
     const renameInput = document.getElementById("details-rename-input");
     const renameToggleBtn = document.getElementById("btn-details-rename-toggle");
     const renameSaveBtn = document.getElementById("btn-details-rename-save");
     const renameCancelBtn = document.getElementById("btn-details-rename-cancel");
-    if (renameRow) renameRow.classList.add("hidden");
+    const setRenameRowVisible = (visible) => {
+        renameRow?.classList.toggle("hidden", !visible);
+        if (renameHelp) renameHelp.style.display = visible ? "block" : "none";
+    };
+    setRenameRowVisible(false);
     if (renameInput) renameInput.value = loc.game_name || "";
     if (renameToggleBtn) {
         renameToggleBtn.onclick = () => {
             if (!renameRow) return;
-            renameRow.classList.toggle("hidden");
-            if (!renameRow.classList.contains("hidden") && renameInput) {
+            const willOpen = renameRow.classList.contains("hidden");
+            setRenameRowVisible(willOpen);
+            if (willOpen && renameInput) {
                 renameInput.value = titleEl?.textContent || loc.game_name || "";
                 renameInput.focus();
                 renameInput.select();
@@ -861,41 +957,27 @@ window.openGameDetails = function(locationId) {
         };
     }
     if (renameCancelBtn) {
-        renameCancelBtn.onclick = () => renameRow?.classList.add("hidden");
+        renameCancelBtn.onclick = () => setRenameRowVisible(false);
+    }
+    if (renameInput) {
+        renameInput.onkeydown = (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                renameSaveBtn?.click();
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                setRenameRowVisible(false);
+            }
+        };
     }
     if (renameSaveBtn) {
         renameSaveBtn.onclick = async () => {
-            const newName = (renameInput?.value || "").trim();
-            if (!newName) {
-                showToast("Digite um nome válido para o jogo.", "error");
-                return;
-            }
             const oldName = titleEl?.textContent || loc.game_name || "este jogo";
-            if (newName === oldName) {
-                renameRow?.classList.add("hidden");
-                return;
-            }
-            const confirmed = await showConfirmDialog(
-                "Confirmar renomeação",
-                `Renomear "${oldName}" para "${newName}"?\n\nO novo nome será aplicado ao registro deste jogo, a todos os seus locais de save monitorados e ao histórico de backups no checkpoint.`,
-                { confirmLabel: "Renomear" }
-            );
-            if (!confirmed) return;
-            renameSaveBtn.disabled = true;
-            try {
-                const updated = await invoke("rename_game", {
-                    locationId: String(loc.id),
-                    newName
-                });
+            const updated = await submitGameRename(loc.id, oldName, renameInput?.value, renameSaveBtn);
+            if (updated) {
+                loc.game_name = updated;
                 if (titleEl) titleEl.textContent = updated;
-                renameRow?.classList.add("hidden");
-                showToast(`Jogo renomeado para "${updated}".`, "success");
-                await loadJogos();
-                await loadInicio();
-            } catch (err) {
-                showToast(`Erro ao renomear jogo: ${err}`, "error");
-            } finally {
-                renameSaveBtn.disabled = false;
+                setRenameRowVisible(false);
             }
         };
     }

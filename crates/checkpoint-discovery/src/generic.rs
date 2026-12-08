@@ -551,6 +551,7 @@ pub fn resolve_known_codename(raw_name: &str) -> Option<&'static str> {
     let lower = raw_name.trim().to_ascii_lowercase();
     match lower.as_str() {
         "pioneergame" | "pioneer" => Some("ARC Raiders"),
+        "raccoongame" | "raccoon" => Some("Dumpster Gang"),
         "discovery" => Some("THE FINALS"),
         "kofxv" | "kof xv" => Some("THE KING OF FIGHTERS XV"),
         "rsdragonwilds" | "dragonwilds" => Some("RuneScape: Dragonwilds"),
@@ -565,13 +566,10 @@ pub fn resolve_known_codename(raw_name: &str) -> Option<&'static str> {
     }
 }
 
-/// Infere o nome de um jogo pelo nome da pasta-pai da pasta de saves.
-///
-/// Ex: `Documents/The Witcher 3/saves/` → "The Witcher 3"
-/// Ex: `AppData/Local/MeuJogo/Data/` → "MeuJogo" (sem bloquear a pasta de save `Data`)
-/// Ex: `AppData/Local/PioneerGame/Saved/SaveGames/` → "ARC Raiders"
-pub fn infer_game_name(save_path: &Path) -> String {
-    // Tenta subir na hierarquia para encontrar um nome de jogo significativo
+/// Extrai o nome bruto da pasta-raiz do jogo a partir de um caminho de save,
+/// subindo por subpastas estruturais (ex: `Saved/SaveGames`) e slots numéricos,
+/// sem aplicar tradução de codinome.
+pub fn infer_raw_game_folder_name(save_path: &Path) -> String {
     let mut current = save_path;
 
     loop {
@@ -597,25 +595,28 @@ pub fn infer_game_name(save_path: &Path) -> String {
             }
         }
 
-        // Nome encontrado: traduz codinome conhecido se aplicável
         if !name.is_empty() {
-            if let Some(official) = resolve_known_codename(&name) {
-                return official.to_string();
-            }
             return name;
         }
 
         break;
     }
 
-    // Fallback: usa o nome da pasta de saves diretamente
-    let fallback = save_path
+    save_path
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("Jogo Desconhecido");
-    resolve_known_codename(fallback)
-        .unwrap_or(fallback)
+        .unwrap_or("Jogo Desconhecido")
         .to_string()
+}
+
+/// Infere o nome de um jogo pelo nome da pasta-pai da pasta de saves.
+///
+/// Ex: `Documents/The Witcher 3/saves/` → "The Witcher 3"
+/// Ex: `AppData/Local/MeuJogo/Data/` → "MeuJogo" (sem bloquear a pasta de save `Data`)
+/// Ex: `AppData/Local/PioneerGame/Saved/SaveGames/` → "ARC Raiders"
+pub fn infer_game_name(save_path: &Path) -> String {
+    let raw = infer_raw_game_folder_name(save_path);
+    resolve_known_codename(&raw).unwrap_or(&raw).to_string()
 }
 
 // ---------------------------------------------------------------------------
@@ -814,6 +815,12 @@ mod tests {
                 r"C:\Users\Pedro\AppData\Local\PioneerGame\Saved\SaveGames"
             )),
             "ARC Raiders"
+        );
+        assert_eq!(
+            infer_game_name(Path::new(
+                r"C:\Users\Pedro\AppData\Local\RaccoonGame\Saved\SaveGames"
+            )),
+            "Dumpster Gang"
         );
         assert_eq!(
             infer_game_name(Path::new(

@@ -498,3 +498,79 @@ async fn test_dev_ui_security_origin_host_and_token_enforcement() {
     let _ = shutdown_tx.send(true);
     let _ = tokio::time::timeout(Duration::from_secs(3), server_handle).await;
 }
+
+#[tokio::test]
+async fn test_dev_ui_rename_game_moves_backup_folder_and_preserves_restore() {
+    let temp_root = tempdir().expect("Falha ao criar tempdir");
+    let db_path = temp_root.path().join("vault.db");
+    let db = Database::open(&db_path).expect("Falha ao abrir banco");
+
+    let backup_dir = temp_root.path().join("backups");
+    let save_dir = temp_root.path().join("UnknownCodename").join("Saved").join("SaveGames");
+    std::fs::create_dir_all(&save_dir).unwrap();
+
+    let save_file = save_dir.join("slot0.sav");
+    std::fs::write(&save_file, b"original_save_v1").unwrap();
+
+    let game = Game::new("UnknownCodename", Platform::Generic, None, Confidence::Medium);
+    GamesRepo::new(&db.conn).insert(&game).unwrap();
+
+    let save_loc = SaveLocation::new(game.id, save_dir.clone(), SaveLocationType::Directory);
+    let saved_loc = SaveLocationsRepo::new(&db.conn).upsert(&save_loc).unwrap();
+
+    let event = StableFileEvent {
+        save_location_id: saved_loc.id,
+        path: save_file.clone(),
+        kind: StableFileEventKind::Created,
+        size_bytes: b"original_save_v1".len() as u64,
+        observed_at: std::time::SystemTime::now(),
+    };
+    handle_stable_event(&db.conn, &event, &backup_dir, 5)
+        .await
+        .unwrap();
+
+    assert!(backup_dir.join("UnknownCodename").join("latest").join("slot0.sav").exists());
+
+    let db_mutex = Arc::new(Mutex::new(db.conn));
+    let state = DevUiState::new(
+        db_mutex,
+        db_path,
+        backup_dir.clone(),
+        None,
+        Duration::from_secs(30),
+    );
+
+    // Nomes inválidos devem ser rejeitados
+    assert!(state.rename_game_location(saved_loc.id, "   ").await.is_err());
+    assert!(state.rename_game_location(saved_loc.id, "CON").await.is_err());
+
+    // Renomeia o jogo
+    let renamed = state
+        .rename_game_location(saved_loc.id, "  Official Game Title  ")
+        .await
+        .unwrap();
+    assert_eq!(renamed, "Official Game Title");
+
+    // Pasta física antiga foi movida para o novo nome
+    assert!(!backup_dir.join("UnknownCodename").exists());
+    assert!(backup_dir
+        .join("Official Game Title")
+        .join("latest")
+        .join("slot0.sav")
+        .exists());
+
+    // Views refletem novo nome e snapshot físico existente
+    let locs = state.get_locations().await.unwrap();
+    assert_eq!(locs[0].game_name, "Official Game Title");
+
+    let snaps = state.get_snapshots().await.unwrap();
+    assert_eq!(snaps.len(), 1);
+    assert_eq!(snaps[0].game_name, "Official Game Title");
+    assert!(snaps[0].physical_exists);
+
+    // Modifica save no disco e confirma que restauração funciona após renomeação
+    std::fs::write(&save_file, b"corrupted_save").unwrap();
+    let restore_resp = state.trigger_restore(snaps[0].id, None, None).await;
+    assert!(restore_resp.success, "Restauração falhou após renomeação: {:?}", restore_resp.error);
+    assert_eq!(std::fs::read(&save_file).unwrap(), b"original_save_v1");
+}

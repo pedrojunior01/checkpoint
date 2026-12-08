@@ -280,7 +280,14 @@ fn run_desktop_main(_args: Vec<String>) -> anyhow::Result<()> {
                 state_bg.set_sync_worker(sync_worker_bg.clone()).await;
 
                 // Executa a descoberta automática de jogos instalados na máquina
-                match checkpoint_app::run_full_discovery(&db_conn_bg, &config_dir_bg).await {
+                match checkpoint_app::orchestrator::run_full_discovery_with_paths(
+                    &db_conn_bg,
+                    &config_dir_bg,
+                    Some(&config_bg.paths.backup_dir),
+                    config_bg.cloud.local_sync_path.as_deref(),
+                )
+                .await
+                {
                     Ok((games_count, locs_count)) => {
                         tracing::info!(
                             "Descoberta inicial concluída: {} jogo(s), {} local(is) de save.",
@@ -491,7 +498,6 @@ async fn run_resident_daemon(
             tracing::info!("Pruning: {} itens da fila de sync removidos.", count);
         }
     }
-    let games_repo = GamesRepo::new(&db.conn);
     let locations_repo = SaveLocationsRepo::new(&db.conn);
 
     tracing::info!(
@@ -505,48 +511,13 @@ async fn run_resident_daemon(
     tracing::info!("Iniciando discovery...");
     let result = checkpoint_discovery::run_all(&config_dir).await?;
 
-    // Persiste jogos
-    let mut real_ids = std::collections::HashMap::new();
-    for game in &result.games {
-        let mut existing_opt = None;
-
-        if let Some(ref platform_id) = game.platform_id {
-            if let Ok(Some(existing)) = games_repo.find_by_platform_id(&game.platform, platform_id)
-            {
-                existing_opt = Some(existing);
-            }
-        }
-
-        if existing_opt.is_none() {
-            if let Ok(Some(existing)) =
-                games_repo.find_by_name_and_platform(&game.name, &game.platform)
-            {
-                existing_opt = Some(existing);
-            }
-        }
-
-        let real_id = match existing_opt {
-            Some(existing) => existing.id,
-            None => {
-                games_repo.insert(game)?;
-                game.id
-            }
-        };
-
-        real_ids.insert(game.id, real_id);
-    }
-
-    // Persiste save locations
-    let mut new_locations = 0usize;
-    for loc in &result.save_locations {
-        if let Some(&real_id) = real_ids.get(&loc.game_id) {
-            let mut loc_to_insert = loc.clone();
-            loc_to_insert.game_id = real_id;
-            if locations_repo.upsert(&loc_to_insert).is_ok() {
-                new_locations += 1;
-            }
-        }
-    }
+    // Persiste jogos e locais de save de forma idempotente (com upgrade de codinomes)
+    let (_games_count, new_locations) = checkpoint_app::orchestrator::persist_discovery_result(
+        &db.conn,
+        &result,
+        Some(&config.paths.backup_dir),
+        config.cloud.local_sync_path.as_deref(),
+    )?;
 
     if new_locations > 0 {
         tracing::info!(

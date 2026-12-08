@@ -52,6 +52,7 @@ pub fn map_game_name_to_steam_id(name: &str) -> Option<&'static str> {
             Some("1374490")
         }
         "pioneergame" | "pioneer" | "arc raiders" => Some("1808500"),
+        "raccoongame" | "raccoon" | "dumpster gang" => Some("2870790"),
         "discovery" | "the finals" => Some("2073850"),
         "dysmantle" => Some("846770"),
         "sekiro" | "sekiro: shadows die twice" | "sekiro shadows die twice" => Some("814380"),
@@ -1015,7 +1016,17 @@ impl DevUiState {
         .await;
 
         let config_dir = self.db_path.parent().unwrap_or(std::path::Path::new("."));
-        let (games, locs) = crate::orchestrator::run_full_discovery(&self.db, config_dir).await?;
+        let backup_root = self.get_backup_root();
+        let cloud_sync_path = checkpoint_core::config::Config::load(&self.config_path())
+            .ok()
+            .and_then(|c| c.cloud.local_sync_path);
+        let (games, locs) = crate::orchestrator::run_full_discovery_with_paths(
+            &self.db,
+            config_dir,
+            Some(&backup_root),
+            cloud_sync_path.as_deref(),
+        )
+        .await?;
 
         // Executa reconciliação imediata para gerar snapshots dos novos jogos encontrados
         if let Some(ref reconciler) = self.reconciler {
@@ -1129,17 +1140,12 @@ impl DevUiState {
     /// Remove um jogo/local de save do monitoramento a pedido do usuário.
     /// Registra o caminho na lista de locais ignorados para que futuras varreduras automáticas
     /// não o re-adicionem involuntariamente.
-    /// Renomeia o jogo associado a uma `save_location` (útil para corrigir codinomes de estúdio ou nomes genéricos).
+    /// Renomeia o jogo associado a uma `save_location` (útil para corrigir codinomes de estúdio ou nomes genéricos),
+    /// migrando também a pasta de backups locais, a pasta na nuvem e o manifesto remoto.
     pub async fn rename_game_location(&self, location_id: Uuid, new_name: &str) -> Result<String> {
-        let trimmed = new_name.trim();
-        if trimmed.is_empty() {
-            anyhow::bail!("O nome do jogo não pode ficar vazio.");
-        }
-        if trimmed.len() > 120 {
-            anyhow::bail!("O nome do jogo deve ter no máximo 120 caracteres.");
-        }
+        let trimmed = crate::orchestrator::validate_game_name(new_name)?;
 
-        let (game_id, old_name) = {
+        let (game_id, old_name, _platform) = {
             let conn = self.db.lock().await;
             let loc_repo = SaveLocationsRepo::new(&conn);
             let loc = loc_repo
@@ -1149,10 +1155,74 @@ impl DevUiState {
             let game = games_repo
                 .find_by_id(loc.game_id)?
                 .ok_or_else(|| anyhow::anyhow!("Jogo não encontrado."))?;
-            let old = game.name.clone();
-            games_repo.update_name(game.id, trimmed)?;
-            (game.id, old)
+
+            if game.name == trimmed {
+                return Ok(trimmed);
+            }
+
+            if let Some(conflict) = games_repo.find_by_name_and_platform(&trimmed, &game.platform)?
+            {
+                if conflict.id != game.id {
+                    anyhow::bail!("Já existe outro jogo cadastrado com o nome '{}'.", trimmed);
+                }
+            }
+
+            (game.id, game.name, game.platform)
         };
+
+        let old_safe = checkpoint_backup::snapshot::sanitize_name(&old_name);
+        let new_safe = checkpoint_backup::snapshot::sanitize_name(&trimmed);
+        let backup_root = self.get_backup_root();
+
+        // 1. Renomeia/mescla a pasta de backups locais antes de atualizar o banco (mantém consistência em disco)
+        if old_safe != new_safe {
+            let old_backup_dir = backup_root.join(&old_safe);
+            let new_backup_dir = backup_root.join(&new_safe);
+            if let Err(e) =
+                crate::orchestrator::rename_dir_or_merge(&old_backup_dir, &new_backup_dir)
+            {
+                anyhow::bail!(
+                    "Não foi possível renomear a pasta de backups '{}' para '{}': {}",
+                    old_backup_dir.display(),
+                    new_backup_dir.display(),
+                    e
+                );
+            }
+        }
+
+        // 2. Atualiza banco de dados (games.name + backups.cloud_path) atomicamente
+        {
+            let conn = self.db.lock().await;
+            crate::orchestrator::update_db_for_game_rename(&conn, game_id, &old_name, &trimmed)?;
+        }
+
+        // 3. Atualiza pasta na nuvem e manifesto remoto (best-effort para não bloquear caso nuvem esteja desconectada)
+        if let Ok(cfg) = checkpoint_core::config::Config::load(&self.config_path()) {
+            if let Some(cloud_root) = cfg.cloud.local_sync_path {
+                if old_safe != new_safe && cloud_root != backup_root {
+                    if let Err(e) = crate::orchestrator::rename_dir_or_merge(
+                        &cloud_root.join(&old_safe),
+                        &cloud_root.join(&new_safe),
+                    ) {
+                        tracing::warn!(
+                            "Falha ao renomear pasta de nuvem '{}' → '{}': {}",
+                            old_safe,
+                            new_safe,
+                            e
+                        );
+                    }
+                }
+                if let Err(e) = crate::orchestrator::update_cloud_manifest_for_rename(
+                    &cloud_root,
+                    &old_name,
+                    &trimmed,
+                    &old_safe,
+                    &new_safe,
+                ) {
+                    tracing::warn!("Falha ao atualizar manifesto de nuvem após renomeação: {}", e);
+                }
+            }
+        }
 
         self.record_event(
             DevUiEventLevel::Info,
@@ -1161,7 +1231,7 @@ impl DevUiState {
         )
         .await;
 
-        Ok(trimmed.to_string())
+        Ok(trimmed)
     }
 
     pub async fn remove_game_location(&self, location_id: Uuid) -> Result<()> {

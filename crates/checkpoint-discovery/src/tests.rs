@@ -619,4 +619,51 @@ DOOM:
         assert_eq!(found[0].1, Some(367520));
         assert_eq!(found[0].2, vec![existing_save]);
     }
+
+    #[test]
+    fn match_installed_game_correlates_ue_project_subfolder_to_steam_title() {
+        use checkpoint_core::models::{Confidence, Game, Platform};
+        let tmp = tempfile::tempdir().unwrap();
+        let install_dir = tmp.path().join("steamapps").join("common").join("Some New UE Game");
+        std::fs::create_dir_all(install_dir.join("ProjectCodename")).unwrap();
+
+        let game = Game::new(
+            "Some New UE Game",
+            Platform::Steam,
+            Some("999001".into()),
+            Confidence::High,
+        );
+        let save_path = tmp
+            .path()
+            .join("AppData")
+            .join("Local")
+            .join("ProjectCodename")
+            .join("Saved")
+            .join("SaveGames");
+
+        let installed = vec![(&game, Some(&install_dir))];
+        let matched = crate::match_installed_game_for_save_path(&save_path, &installed);
+        assert!(matched.is_some());
+        assert_eq!(matched.unwrap().name, "Some New UE Game");
+    }
+
+    #[test]
+    fn match_installed_game_skips_ambiguous_or_structural_matches() {
+        use checkpoint_core::models::{Confidence, Game, Platform};
+        let tmp = tempfile::tempdir().unwrap();
+        let install_a = tmp.path().join("GameA");
+        let install_b = tmp.path().join("GameB");
+        std::fs::create_dir_all(install_a.join("SharedProj")).unwrap();
+        std::fs::create_dir_all(install_b.join("SharedProj")).unwrap();
+
+        let game_a = Game::new("Game A", Platform::Steam, Some("1".into()), Confidence::High);
+        let game_b = Game::new("Game B", Platform::Steam, Some("2".into()), Confidence::High);
+        let installed = vec![(&game_a, Some(&install_a)), (&game_b, Some(&install_b))];
+
+        let ambiguous_save = tmp.path().join("SharedProj").join("Saved").join("SaveGames");
+        assert!(crate::match_installed_game_for_save_path(&ambiguous_save, &installed).is_none());
+
+        let structural_save = tmp.path().join("Engine").join("Saved").join("SaveGames");
+        assert!(crate::match_installed_game_for_save_path(&structural_save, &installed).is_none());
+    }
 }
