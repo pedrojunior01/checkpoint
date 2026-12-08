@@ -1,8 +1,8 @@
 # Relatório de Implementação e Status do Projeto — checkpoint
 
-**Versão Atual:** v1.1.0-beta.1  
+**Versão Atual:** v1.1.0  
 **Data do Relatório:** Dezembro 2026  
-**Status do Projeto:** Release estável `v1.0.1` publicada; branch `feat/v1.1-beta` (`1.1.0-beta.1`) com updater SHA-256, tradução de codinomes, renomeação inline e 0 vulnerabilidades RustSec.
+**Status do Projeto:** Release estável `v1.1.0` publicada na `main` com updater SHA-256 obrigatório, tradução de codinomes, renomeação inline, aba Atividade compacta, crates `checkpoint-*` unificados, 260 testes verdes e 0 vulnerabilidades RustSec.
 
 ---
 
@@ -80,7 +80,7 @@ cargo test --workspace
 - [x] Segurança e auditoria: CSP restrita, PKCE `S256` (RFC 7636), `serde_yaml_ng`, `rusqlite 0.43` (`libsqlite3-sys 0.40.0`), Dependabot e `cargo-audit` com **0 vulnerabilidades**.
 - [x] CI/CD completo no GitHub Actions (`.github/workflows/ci.yml` com build/smoke test Windows limpo e `release.yml`) e Release oficial `v1.0.0` publicada.
 
-### Entregas da `v1.1.0-beta.1` e Roadmap (`v1.2`)
+### Entregas da `v1.1.0` e Roadmap (`v1.2`)
 - [x] Verificador e instalador de atualizações via GitHub Releases (`updater.rs`) com verificação SHA-256 obrigatória, comparação SemVer de pré-release e cache de 6h.
 - [x] Tradução de codinomes de estúdio, subida de subpastas estruturais e renomeação inline de jogos na UI (com modal de confirmação).
 - [x] Aba **Atividade (Histórico de Backups)** redesenhada em linhas compactas agrupadas por dia, com busca em tempo real, caminhos limpos e paginação.

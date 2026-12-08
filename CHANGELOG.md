@@ -4,7 +4,7 @@ All notable changes to **checkpoint** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0-beta.1] - 2026-12-07
+## [1.1.0] - 2026-12-07
 
 ### Added
 - Built-in update checker via GitHub Releases (`updater.rs`) with 1-click official installer download, mandatory SHA-256 verification against `.exe.sha256`, SemVer pre-release comparison, 6-hour silent check cache, and rate-limit handling.

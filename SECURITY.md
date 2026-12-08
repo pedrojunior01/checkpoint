@@ -6,7 +6,7 @@ Security updates are applied to the following versions of **checkpoint**:
 
 | Version | Supported |
 | :--- | :--- |
-| `1.1.x` (beta / next) | Yes |
+| `1.1.x` | Yes |
 | `1.0.x` | Yes |
 | `< 1.0.0` | No |
 
