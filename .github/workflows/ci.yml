@@ -133,7 +133,7 @@ jobs:
           Write-Host "Todos os smoke tests passaram em ambiente Windows limpo!" -ForegroundColor Green
 
       - name: Upload Windows Release Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: checkpoint-windows-x64
           path: |
