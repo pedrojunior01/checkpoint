@@ -384,12 +384,26 @@ function showConfirmDialog(title, message, options = {}) {
         const okBtn = document.getElementById("modal-confirm-ok");
         const cancelBtn = document.getElementById("modal-confirm-cancel");
         const closeBtn = document.getElementById("modal-confirm-close");
+        const detailsEl = document.getElementById("modal-confirm-details");
+        const linkBtn = document.getElementById("modal-confirm-link");
         if (!modal) {
             resolve(window.confirm(`${title}\n\n${message}`));
             return;
         }
         titleEl.textContent = title;
         msgEl.textContent = message;
+        // Detalhes opcionais (ex.: notas da nova versão) e link
+        // opcional (ex.: "Ver no GitHub") sem fechar o modal.
+        if (detailsEl) {
+            detailsEl.textContent = options.details || "";
+            detailsEl.classList.toggle("hidden", !options.details);
+        }
+        if (linkBtn) {
+            linkBtn.textContent = options.linkLabel || "Ver no GitHub";
+            linkBtn.classList.toggle("hidden", !options.onLink);
+        }
+        const onLink = () => { options.onLink?.(); };
+        linkBtn?.addEventListener("click", onLink);
         okBtn.textContent = options.confirmLabel || "Confirmar";
         cancelBtn.textContent = options.cancelLabel || "Cancelar";
         okBtn.className = options.danger ? "btn-danger" : "btn-primary";
@@ -400,6 +414,7 @@ function showConfirmDialog(title, message, options = {}) {
             okBtn.removeEventListener("click", onOk);
             cancelBtn.removeEventListener("click", onCancel);
             closeBtn?.removeEventListener("click", onCancel);
+            linkBtn?.removeEventListener("click", onLink);
             document.removeEventListener("keydown", onKeyDown);
         };
         const onOk = () => { cleanup(); resolve(true); };
@@ -2063,8 +2078,6 @@ async function runUpdateCheck(silent = false) {
     const panel = document.getElementById("update-available-panel");
     const installBtn = document.getElementById("btn-install-update");
     const updateCard = document.getElementById("sidebar-update-card");
-    const notesEl = document.getElementById("update-release-notes");
-    const toggleNotesBtn = document.getElementById("btn-toggle-release-notes");
 
     if (!silent && checkBtn) {
         checkBtn.disabled = true;
@@ -2080,25 +2093,15 @@ async function runUpdateCheck(silent = false) {
             if (updateLine) updateLine.textContent = "Nova versão disponível";
             versionEl?.classList.add("hidden");
             if (installBtn) {
-                const canAutoInstall = Boolean(info.installer_url && info.installer_name && info.installer_sha256_url);
-                installBtn.textContent = canAutoInstall
-                    ? `Atualizar para v${info.latest_version}`
-                    : "Atualizar no GitHub";
+                // Rótulo simples; a versão vai no tooltip e na
+                // confirmação ao clicar.
+                installBtn.textContent = "Atualizar";
+                const tip = `Nova versão v${info.latest_version} disponível — clique para atualizar`;
+                installBtn.title = tip;
+                installBtn.setAttribute("aria-label", tip);
             }
             panel?.classList.remove("hidden");
             updateCard?.classList.add("available");
-            // Resumo do que mudou, recolhido por padrão para o card
-            // continuar limpo: "Ver o que mudou" expande as notas.
-            const notes = (info.release_notes || "").trim();
-            if (notesEl) {
-                notesEl.textContent = notes;
-                notesEl.classList.add("hidden");
-            }
-            if (toggleNotesBtn) {
-                toggleNotesBtn.classList.toggle("hidden", !notes);
-                toggleNotesBtn.setAttribute("aria-expanded", "false");
-                toggleNotesBtn.textContent = "Ver o que mudou";
-            }
             if (!silent) {
                 showToast(`Nova versão v${info.latest_version} disponível!`, "info");
             }
@@ -2110,8 +2113,6 @@ async function runUpdateCheck(silent = false) {
             }
             panel?.classList.add("hidden");
             updateCard?.classList.remove("available");
-            notesEl?.classList.add("hidden");
-            toggleNotesBtn?.classList.add("hidden");
             if (!silent) {
                 showToast("Você já está na versão mais recente.", "success");
             }
@@ -2133,8 +2134,9 @@ document.getElementById("btn-check-updates")?.addEventListener("click", () => {
     runUpdateCheck(false);
 });
 
-// Acesso discreto às Releases (nos dois estados do card) e às notas da
-// nova versão, reaproveitando o comando open_release_url original.
+// Acesso discreto às Releases (nos dois estados do card),
+// reaproveitando o comando open_release_url original. As notas da
+// nova versão aparecem na confirmação ao clicar em "Atualizar".
 document.getElementById("btn-open-releases-github")?.addEventListener("click", () => {
     const url = latestUpdateInfo?.release_url || DEFAULT_RELEASES_URL;
     invoke("open_release_url", { url }).catch((e) =>
@@ -2142,31 +2144,41 @@ document.getElementById("btn-open-releases-github")?.addEventListener("click", (
     );
 });
 
-document.getElementById("btn-toggle-release-notes")?.addEventListener("click", () => {
-    const notesEl = document.getElementById("update-release-notes");
-    const btn = document.getElementById("btn-toggle-release-notes");
-    if (!notesEl || !btn) return;
-    const expanded = notesEl.classList.toggle("hidden") === false;
-    btn.setAttribute("aria-expanded", String(expanded));
-    btn.textContent = expanded ? "Ocultar o que mudou" : "Ver o que mudou";
-});
 
 
 document.getElementById("btn-install-update")?.addEventListener("click", async () => {
     if (!latestUpdateInfo) return;
-    if (!latestUpdateInfo.installer_url || !latestUpdateInfo.installer_name || !latestUpdateInfo.installer_sha256_url) {
+    const canAutoInstall = Boolean(
+        latestUpdateInfo.installer_url &&
+        latestUpdateInfo.installer_name &&
+        latestUpdateInfo.installer_sha256_url
+    );
+    const openReleases = () => {
         invoke("open_release_url", {
             url: latestUpdateInfo.release_url || DEFAULT_RELEASES_URL
-        }).catch((e) => showToast(`Erro ao abrir página de release: ${e}`, "error"));
+        }).catch((e) => showErrorToast("Não foi possível abrir a página no GitHub.", e));
+    };
+
+    // Confirmação antes de instalar: é aqui que o usuário vê a versão
+    // e o resumo do que mudou, sem poluir o card da sidebar.
+    const confirmed = await showConfirmDialog(
+        `Deseja atualizar para a versão v${latestUpdateInfo.latest_version}?`,
+        canAutoInstall
+            ? `O instalador oficial (${latestUpdateInfo.installer_name}) será baixado diretamente do GitHub.\n\nAssim que o instalador abrir, o Checkpoint será encerrado automaticamente para aplicar a atualização com segurança.`
+            : "A página de download oficial será aberta no GitHub para você baixar a nova versão.",
+        {
+            confirmLabel: canAutoInstall ? "Baixar e Instalar" : "Abrir no GitHub",
+            details: (latestUpdateInfo.release_notes || "").trim(),
+            linkLabel: "Ver no GitHub",
+            onLink: openReleases,
+        }
+    );
+    if (!confirmed) return; // cancelar não instala nada
+
+    if (!canAutoInstall) {
+        openReleases();
         return;
     }
-
-    const confirmed = await showConfirmDialog(
-        `Atualizar para v${latestUpdateInfo.latest_version}`,
-        `O instalador oficial (${latestUpdateInfo.installer_name}) será baixado diretamente do GitHub.\n\nAssim que o instalador abrir, o checkpoint será encerrado automaticamente para aplicar a atualização com segurança.`,
-        { confirmLabel: "Baixar e Instalar" }
-    );
-    if (!confirmed) return;
 
     const btn = document.getElementById("btn-install-update");
     if (btn) {
@@ -2179,13 +2191,13 @@ document.getElementById("btn-install-update")?.addEventListener("click", async (
             installerName: latestUpdateInfo.installer_name,
             installerSha256Url: latestUpdateInfo.installer_sha256_url || null
         });
-        showToast("Atualização baixada. Fechando o checkpoint para atualizar...", "success");
+        showToast("Atualização baixada. Fechando o Checkpoint para atualizar...", "success");
     } catch (e) {
         console.error("Erro ao baixar atualização:", e);
         showErrorToast("Não foi possível baixar a atualização. Tente de novo.", e);
         if (btn) {
             btn.disabled = false;
-            btn.textContent = `Atualizar para v${latestUpdateInfo.latest_version}`;
+            btn.textContent = "Atualizar";
         }
     }
 });
