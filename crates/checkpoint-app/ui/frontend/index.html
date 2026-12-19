@@ -12,7 +12,7 @@
 <div class="app-container">
 
   <!-- ── TitleBar ── -->
-  <header class="titlebar">
+  <header class="titlebar" data-tauri-drag-region>
     <div data-tauri-drag-region class="titlebar-brand">
       <div class="titlebar-logo-icon flag-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="3" r="1.8" fill="#f59e0b"/><path d="M5 4.6V21" fill="none" stroke="#8aa3bf" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 5h13.3L16 8.6l3.5 3.6H6.2Z" fill="#1296d8"/><path d="M6.2 5h2.4v7.2H6.2Z" fill="#0b6fae"/><path d="M2.9 21h4.2" fill="none" stroke="#8aa3bf" stroke-width="2" stroke-linecap="round"/></svg></div>
       <span class="titlebar-logo-text">Checkpoint</span>
@@ -85,6 +85,13 @@
           <div id="update-available-panel" class="update-panel hidden">
             <button id="btn-install-update" type="button" class="btn-primary update-install-btn">Atualizar</button>
           </div>
+          <!-- Discreto, sem poluir o card: notas da nova versão
+               (recolhidas) e página de Releases no GitHub. -->
+          <div class="update-card-links">
+            <button id="btn-toggle-release-notes" type="button" class="update-link-btn hidden" aria-expanded="false" aria-controls="update-release-notes">Ver o que mudou</button>
+            <button id="btn-open-releases-github" type="button" class="update-link-btn">Ver no GitHub</button>
+          </div>
+          <pre id="update-release-notes" class="update-notes update-card-notes hidden"></pre>
         </div>
         <a id="nav-config" href="#" class="nav-link">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

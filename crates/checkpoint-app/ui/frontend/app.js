@@ -41,6 +41,16 @@ const activityBar = (() => {
             if (running > 0 || background) return; // outra operação ainda roda
             finishState(ok, label);
         },
+        // Apaga o fundo sem o verde de "concluído" (teto de polling/erro):
+        // a sincronização NÃO terminou, só paramos de observar.
+        stopBackground() {
+            background = false;
+            if (running === 0) {
+                clearTimeout(hideTimer);
+                const bar = barEl();
+                if (bar) bar.className = "op-bar";
+            }
+        },
         setBackground(active) {
             if (active && !background) {
                 background = true;
@@ -68,30 +78,64 @@ async function withActivityBar(startLabel, fn, doneLabel, errorLabel) {
 }
 
 // Polling leve dos arquivos pendentes: só enquanto houver pendentes,
-// a cada 5s, e para sozinho ao zerar. Sem polling permanente.
+// a cada 5s, e para sozinho ao zerar. Sem polling permanente — e com
+// teto: se os pendentes não zerarem (PC offline, erro persistente de
+// upload), para de consultar e apaga a barrinha após ~2 min em vez de
+// animar/consultar para sempre. Retoma em eventos naturais: voltar a
+// ficar online ou recarregar o dashboard (loadInicio chama de novo,
+// e uma chamada nova zera o contador de tentativas).
+const PENDING_SYNC_MAX_POLLS = 24; // 24 x 5s = ~2 min
 let pendingSyncPollTimer = null;
-function watchPendingSync(pendingSync) {
-    activityBar.setBackground(pendingSync > 0);
-    if (pendingSync > 0 && !pendingSyncPollTimer) {
-        pendingSyncPollTimer = setInterval(async () => {
-            try {
-                const data = await invoke("get_dashboard_status");
-                const pending = data.sync_pending_count ?? 0;
-                activityBar.setBackground(pending > 0);
-                if (pending === 0) {
-                    clearInterval(pendingSyncPollTimer);
-                    pendingSyncPollTimer = null;
-                    loadInicio(); // atualiza banner/KPIs uma vez ao terminar
-                }
-            } catch (e) {
-                console.error("Erro ao verificar sincronização pendente:", e);
-                clearInterval(pendingSyncPollTimer);
-                pendingSyncPollTimer = null;
-                activityBar.setBackground(false);
-            }
-        }, 5000);
-    }
+let pendingSyncPollCount = 0;
+let pendingSyncLastKnown = 0;
+
+function stopPendingSyncPolling() {
+    if (pendingSyncPollTimer) clearInterval(pendingSyncPollTimer);
+    pendingSyncPollTimer = null;
+    pendingSyncPollCount = 0;
 }
+
+function watchPendingSync(pendingSync) {
+    pendingSyncLastKnown = pendingSync;
+    if (pendingSync <= 0) {
+        stopPendingSyncPolling();
+        activityBar.setBackground(false);
+        return;
+    }
+    activityBar.setBackground(true);
+    if (pendingSyncPollTimer) return; // já consultando; não reinicia o teto
+    pendingSyncPollCount = 0;
+    pendingSyncPollTimer = setInterval(async () => {
+        pendingSyncPollCount += 1;
+        try {
+            const data = await invoke("get_dashboard_status");
+            const pending = data.sync_pending_count ?? 0;
+            pendingSyncLastKnown = pending;
+            if (pending === 0) {
+                stopPendingSyncPolling();
+                activityBar.setBackground(false); // verde: concluiu de verdade
+                loadInicio(); // atualiza banner/KPIs uma vez ao terminar
+                return;
+            }
+        } catch (e) {
+            console.error("Erro ao verificar sincronização pendente:", e);
+            stopPendingSyncPolling();
+            activityBar.stopBackground();
+            return;
+        }
+        if (pendingSyncPollCount >= PENDING_SYNC_MAX_POLLS) {
+            // Pendentes persistem (provável offline): para o polling e a
+            // animação. Volta a observar no evento "online" ou no próximo
+            // loadInicio (troca de aba / refresh de 10s na aba Início).
+            stopPendingSyncPolling();
+            activityBar.stopBackground();
+        }
+    }, 5000);
+}
+
+window.addEventListener("online", () => {
+    if (pendingSyncLastKnown > 0) watchPendingSync(pendingSyncLastKnown);
+});
 
 // ── Cantos arredondados da janela ─────────────────────────────────────────────
 // Janela transparente + border-radius no contêiner (style.css). Ao maximizar,
@@ -281,6 +325,20 @@ function formatBytes(bytes) {
 
 // ── Notificações Flutuantes (Toast) ──────────────────────────────────────────
 
+// Mensagem simples para todo usuário + detalhe real do erro (o backend
+// devolve textos úteis, ex.: limite de taxa do GitHub HTTP 403/429 e
+// falha de integridade SHA-256 — esconder isso atrás de um genérico
+// deixava o usuário sem saber o que fazer). O console.error continua
+// nos catch para diagnóstico.
+function errorDetail(err) {
+    const detail = String(err?.message ?? err ?? "").trim();
+    return detail;
+}
+function showErrorToast(message, err) {
+    const detail = errorDetail(err);
+    showToast(detail ? `${message} Detalhe: ${detail}` : message, "error");
+}
+
 function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     if (!container) return;
@@ -309,10 +367,11 @@ function showToast(message, type = "info") {
     toast.append(pole, flag);
     container.appendChild(toast);
     requestAnimationFrame(() => toast.classList.add("show"));
+    // Erro fica mais tempo na tela: agora ele carrega o detalhe real.
     setTimeout(() => {
         toast.classList.add("leaving");
         setTimeout(() => toast.remove(), 260);
-    }, 4000);
+    }, type === "error" ? 8000 : 4000);
 }
 
 // ── Diálogo Moderno de Confirmação In-App ─────────────────────────────────────
@@ -423,11 +482,10 @@ btnTitleClose?.addEventListener("click", () => {
     invoke("window_close").catch(console.error);
 });
 
-// Duplo clique na barra de título para maximizar/restaurar
-document.querySelector(".titlebar-drag-spacer")?.addEventListener("dblclick", () => {
-    invoke("window_toggle_maximize").catch(console.error);
-});
-document.querySelector(".titlebar-brand")?.addEventListener("dblclick", () => {
+// Duplo clique em qualquer parte arrastável da barra de título
+// maximiza/restaura (os botões de janela ficam de fora).
+document.querySelector(".titlebar")?.addEventListener("dblclick", (e) => {
+    if (e.target.closest(".titlebar-controls")) return;
     invoke("window_toggle_maximize").catch(console.error);
 });
 
@@ -909,7 +967,7 @@ window.triggerScanGames = async function() {
         await loadInicio();
     } catch (err) {
         console.error("Erro ao buscar jogos:", err);
-        showToast("Não foi possível buscar os jogos. Tente de novo.", "error");
+        showErrorToast("Não foi possível buscar os jogos. Tente de novo.", err);
     } finally {
         savedState.forEach(s => {
             s.btn.disabled = false;
@@ -1062,7 +1120,7 @@ window.openGameDetails = function(locationId) {
                 if (backupEl) backupEl.textContent = "agora mesmo";
             } catch (err) {
                 console.error("Erro ao fazer backup:", err);
-                showToast("Não foi possível fazer o backup. Tente de novo.", "error");
+                showErrorToast("Não foi possível fazer o backup. Tente de novo.", err);
             } finally {
                 backupNowBtn.disabled = false;
                 backupNowBtn.textContent = "Fazer Backup Agora";
@@ -1118,7 +1176,7 @@ window.handleRestoreGame = async function(locationId, gameName, targetType) {
     } catch (e) {
         activityBar.finish(false, "Não foi possível restaurar.");
         console.error("Erro ao restaurar:", e);
-        showToast("Não foi possível restaurar. Tente de novo.", "error");
+        showErrorToast("Não foi possível restaurar. Tente de novo.", e);
     }
 };
 
@@ -1435,7 +1493,7 @@ window.handleRestoreSnapshot = async function(id, gameName, version, targetType 
     } catch (e) {
         activityBar.finish(false, "Não foi possível restaurar.");
         console.error("Erro ao restaurar:", e);
-        showToast("Não foi possível restaurar. Tente de novo.", "error");
+        showErrorToast("Não foi possível restaurar. Tente de novo.", e);
     }
 };
 
@@ -1648,7 +1706,7 @@ window.handleRestoreGameFromCloud = async function(gameName, btnEl) {
     } catch (e) {
         activityBar.finish(false, "Não foi possível restaurar da nuvem.");
         console.error("Erro ao restaurar da nuvem:", e);
-        showToast("Não foi possível restaurar da nuvem. Tente de novo.", "error");
+        showErrorToast("Não foi possível restaurar da nuvem. Tente de novo.", e);
     } finally {
         if (btnEl) {
             btnEl.disabled = false;
@@ -1974,7 +2032,7 @@ document.getElementById("btn-reconcile")?.addEventListener("click", async () => 
         loadInicio();
     } catch (e) {
         console.error("Erro ao sincronizar:", e);
-        showToast("Não foi possível sincronizar. Tente de novo.", "error");
+        showErrorToast("Não foi possível sincronizar. Tente de novo.", e);
     } finally {
         if (btn) {
             btn.innerHTML = originalHtml;
@@ -2005,6 +2063,8 @@ async function runUpdateCheck(silent = false) {
     const panel = document.getElementById("update-available-panel");
     const installBtn = document.getElementById("btn-install-update");
     const updateCard = document.getElementById("sidebar-update-card");
+    const notesEl = document.getElementById("update-release-notes");
+    const toggleNotesBtn = document.getElementById("btn-toggle-release-notes");
 
     if (!silent && checkBtn) {
         checkBtn.disabled = true;
@@ -2027,6 +2087,18 @@ async function runUpdateCheck(silent = false) {
             }
             panel?.classList.remove("hidden");
             updateCard?.classList.add("available");
+            // Resumo do que mudou, recolhido por padrão para o card
+            // continuar limpo: "Ver o que mudou" expande as notas.
+            const notes = (info.release_notes || "").trim();
+            if (notesEl) {
+                notesEl.textContent = notes;
+                notesEl.classList.add("hidden");
+            }
+            if (toggleNotesBtn) {
+                toggleNotesBtn.classList.toggle("hidden", !notes);
+                toggleNotesBtn.setAttribute("aria-expanded", "false");
+                toggleNotesBtn.textContent = "Ver o que mudou";
+            }
             if (!silent) {
                 showToast(`Nova versão v${info.latest_version} disponível!`, "info");
             }
@@ -2038,6 +2110,8 @@ async function runUpdateCheck(silent = false) {
             }
             panel?.classList.add("hidden");
             updateCard?.classList.remove("available");
+            notesEl?.classList.add("hidden");
+            toggleNotesBtn?.classList.add("hidden");
             if (!silent) {
                 showToast("Você já está na versão mais recente.", "success");
             }
@@ -2045,7 +2119,7 @@ async function runUpdateCheck(silent = false) {
     } catch (e) {
         console.error("Erro ao verificar atualizações:", e);
         if (!silent) {
-            showToast("Não foi possível verificar atualizações. Tente de novo.", "error");
+            showErrorToast("Não foi possível verificar atualizações. Tente de novo.", e);
         }
     } finally {
         if (!silent && checkBtn) {
@@ -2057,6 +2131,24 @@ async function runUpdateCheck(silent = false) {
 
 document.getElementById("btn-check-updates")?.addEventListener("click", () => {
     runUpdateCheck(false);
+});
+
+// Acesso discreto às Releases (nos dois estados do card) e às notas da
+// nova versão, reaproveitando o comando open_release_url original.
+document.getElementById("btn-open-releases-github")?.addEventListener("click", () => {
+    const url = latestUpdateInfo?.release_url || DEFAULT_RELEASES_URL;
+    invoke("open_release_url", { url }).catch((e) =>
+        showErrorToast("Não foi possível abrir a página no GitHub.", e)
+    );
+});
+
+document.getElementById("btn-toggle-release-notes")?.addEventListener("click", () => {
+    const notesEl = document.getElementById("update-release-notes");
+    const btn = document.getElementById("btn-toggle-release-notes");
+    if (!notesEl || !btn) return;
+    const expanded = notesEl.classList.toggle("hidden") === false;
+    btn.setAttribute("aria-expanded", String(expanded));
+    btn.textContent = expanded ? "Ocultar o que mudou" : "Ver o que mudou";
 });
 
 
@@ -2090,7 +2182,7 @@ document.getElementById("btn-install-update")?.addEventListener("click", async (
         showToast("Atualização baixada. Fechando o checkpoint para atualizar...", "success");
     } catch (e) {
         console.error("Erro ao baixar atualização:", e);
-        showToast("Não foi possível baixar a atualização. Tente de novo.", "error");
+        showErrorToast("Não foi possível baixar a atualização. Tente de novo.", e);
         if (btn) {
             btn.disabled = false;
             btn.textContent = `Atualizar para v${latestUpdateInfo.latest_version}`;

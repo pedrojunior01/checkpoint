@@ -60,6 +60,15 @@ html, body {
   -webkit-app-region: drag;
   user-select: none;
 }
+/* Barra de título inteira arrastável: os filhos decorativos (logo,
+   nome, espaçador) não interceptam o mouse — o alvo do arrasto é
+   sempre a própria titlebar/brand com data-tauri-drag-region.
+   Só os botões de janela continuam clicáveis (no-drag). */
+.titlebar-brand, .titlebar-drag-spacer { pointer-events: none; }
+.titlebar-controls, .titlebar-controls .btn-control {
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
 .titlebar-drag-spacer {
   flex: 1;
   height: 100%;
@@ -1456,6 +1465,22 @@ body { background: #eef3f9; }
   white-space: nowrap; font-size: 13px;
 }
 
+/* Links discretos do card: notas recolhidas + Releases no GitHub. */
+.update-card-links {
+  display: flex; gap: 12px; margin-top: 8px;
+}
+.update-link-btn {
+  border: none; background: transparent; padding: 0;
+  font: inherit; font-size: 11.5px; font-weight: 600;
+  color: #126fc2; cursor: pointer; white-space: nowrap;
+}
+.update-link-btn:hover { text-decoration: underline; }
+.sidebar-update-card .update-card-notes {
+  margin-top: 8px; max-height: 120px; font-size: 11.5px;
+  padding: 8px 10px;
+}
+body.dark .update-link-btn { color: #7db8ff; }
+
 /* ── Toast-bandeirinha de checkpoint ──
    Flâmula fincada no canto inferior direito: mastro com bolinha
    dourada, recorte em V via clip-path e sombra via drop-shadow
@@ -1696,6 +1721,18 @@ body.dark .update-icon-btn:hover { background: rgba(125, 184, 255, .18); color: 
 
 html, body, body.dark { background: transparent; }
 .app-container { border-radius: 16px; }
+/* Sem sombra nativa (shadow: false), o contorno é o que separa a
+   janela do fundo — inclusive sobre janela da mesma cor. Borda um
+   pouco mais presente + fio interno de luz, nos dois temas, sem
+   reativar a sombra que gerava a caixa branca no Windows. */
+.app-container {
+  border-color: #a9c2e2;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55);
+}
+body.dark .app-container {
+  border-color: rgba(125, 184, 255, .45);
+  box-shadow: inset 0 0 0 1px rgba(190, 220, 255, .14);
+}
 body.window-maximized .app-container { border-radius: 0; border-color: transparent; }
 .modal-overlay { border-radius: 16px; }
 body.window-maximized .modal-overlay { border-radius: 0; }
@@ -1746,9 +1783,6 @@ body.dark .op-bar.error i { background: #ef4444; box-shadow: 0 0 10px rgba(239, 
   /* Sem deslizar: barra cheia e parada enquanto a operação roda. */
   .op-bar.running i { animation: none; transform: none; width: 100%; opacity: .55; }
   .btn-spinner { animation: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
