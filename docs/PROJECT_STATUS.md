@@ -1,8 +1,8 @@
 # Relatório de Implementação e Status do Projeto — checkpoint
 
-**Versão Atual:** v1.1.1  
+**Versão Atual:** v1.1.2  
 **Data do Relatório:** Dezembro 2026  
-**Status do Projeto:** Release estável `v1.1.1` publicada na `main` com rotação de log em runtime, quarentena segura de objetos órfãos (14 dias), limpeza de backups locais na remoção de jogos, proteção de cópias `latest/` na nuvem, 270 testes verdes e 0 vulnerabilidades RustSec.
+**Status do Projeto:** Release estável `v1.1.2` publicada na `main` com nova identidade visual em bandeirinha, cantos arredondados conscientes de maximização, barrinha discreta de progresso, card de atualização na sidebar com notas de release na confirmação, salvaguardas de disco (`v1.1.1`), 38 comandos IPC, 270 testes verdes e 0 vulnerabilidades RustSec.
 
 ---
 
@@ -27,7 +27,7 @@ O **checkpoint** (organizado nos crates `checkpoint-*`) é um sistema completo e
 | **`checkpoint-backup`** | **100% Completo** | Hashing BLAKE3 em streaming constante $O(1)$ de RAM, snapshots versionados (`latest` e `daily`), poda transacional e restauração segura em 4 etapas com Safety Backups. |
 | **`checkpoint-cloud`** | **100% Completo** | Abstração `CloudProvider`, detecção automática de pastas locais do OneDrive e Google Drive, clientes OAuth 2.0 PKCE com armazenamento seguro no Windows Credential Manager e manifesto central de Disaster Recovery (`savevault_manifest.json`). |
 | **`checkpoint-sync`** | **100% Completo** | Motor `SyncEngine` assíncrono com desacoplamento de lock do banco, retentativas com backoff exponencial (até 5 tentativas), dead-lettering e transações atômicas de upload/deleção. |
-| **`checkpoint-app`** | **100% Completo** | Orquestrador unificado do checkpoint, interface gráfica Tauri v2 Desktop (sem console CMD, frameless, temas claro/escuro), bandeja do sistema (*System Tray*), updater com verificação SHA-256 obrigatória, 37 comandos IPC, `ui/models.rs`, logs rotativos em runtime e utilitários CLI (`scan_report`, `restore`, `--version`, `--help`). |
+| **`checkpoint-app`** | **100% Completo** | Orquestrador unificado do checkpoint, interface gráfica Tauri v2 Desktop (sem console CMD, frameless com cantos arredondados, temas claro/escuro), bandeja do sistema (*System Tray*), updater com verificação SHA-256 obrigatória, 38 comandos IPC, `ui/models.rs`, logs rotativos em runtime e utilitários CLI (`scan_report`, `restore`, `--version`, `--help`). |
 
 ---
 

@@ -4,6 +4,19 @@ All notable changes to **checkpoint** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-21
+
+### Added
+- New Checkpoint flag visual identity across native Windows app/tray/installer icons (`icon.ico`, `32x32.png`, `128x128.png`, `128x128@2x.png`), sidebar/titlebar branding, and flag-shaped toast notifications (contributed by @Sxllxt in PR #12).
+- Subtle top operation progress bar (`#op-bar`) tracking active scans, backups, restores, and background cloud sync with a ~2-minute offline polling cap (`PENDING_SYNC_MAX_POLLS`) and automatic `online` resume, respecting `prefers-reduced-motion`.
+- Compact always-visible update card in the sidebar footer with quick version check, discrete GitHub Releases link, and an update confirmation modal displaying scrollable release notes before installing.
+- `window_is_maximized` IPC command (38 total IPC commands) so the rounded transparent window automatically restores square corners when maximized.
+
+### Changed
+- Polished dark and light theme styling with rounded window corners, crisp outer border + inner highlight for visibility without native shadow, and a fully draggable custom titlebar with double-click maximize/restore.
+- Preserved detailed backend error messages (such as GitHub HTTP 403/429 rate-limit notices and SHA-256 verification failures) in error toasts with an 8-second display duration.
+- Synchronized documentation (`docs/FRONTEND_AND_IPC.md`, `docs/PROJECT_STATUS.md`, `README.md`, `README.pt-BR.md`) for `v1.1.2` and 38 IPC commands.
+
 ## [1.1.1] - 2026-12-17
 
 ### Added
