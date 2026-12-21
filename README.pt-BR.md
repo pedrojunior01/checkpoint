@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/pedrojunior01/checkpoint)](https://github.com/pedrojunior01/checkpoint/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[English](README.md) | Português (Brasil)
+[English](README.md) | Português (Brasil) | [Español](README.es.md)
 
 Aplicativo desktop para Windows de backup automático e sincronização em nuvem de saves de jogos, escrito em Rust com interface Tauri v2.
 
