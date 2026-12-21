@@ -87,6 +87,13 @@ pub struct GeneralConfig {
     /// Política de resolução de conflitos entre múltiplos computadores
     #[serde(default)]
     pub conflict_policy: ConflictPolicy,
+    /// Idioma da interface: "pt-BR" | "en" | "es"
+    #[serde(default = "default_language")]
+    pub language: String,
+}
+
+fn default_language() -> String {
+    "pt-BR".into()
 }
 
 fn default_device_name() -> String {
@@ -135,6 +142,7 @@ impl Default for Config {
                 autostart: false,
                 device_name: default_device_name(),
                 conflict_policy: ConflictPolicy::KeepBoth,
+                language: default_language(),
             },
             cloud: CloudConfig {
                 provider: "local_folder".into(),

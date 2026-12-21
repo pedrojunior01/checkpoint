@@ -237,6 +237,9 @@ fn run_desktop_main(_args: Vec<String>) -> anyhow::Result<()> {
         checkpoint_cloud::auto_migrate_legacy_cloud_folder(lsp);
     }
 
+    // Inicializa idioma do backend (tray menu e notificações Toast)
+    checkpoint_app::i18n::set_language(&config.general.language);
+
     // Inicializa subsistema de notificações do Windows Toast
     checkpoint_app::notifications::init_from_config(&config.notifications);
 

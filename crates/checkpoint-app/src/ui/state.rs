@@ -2007,6 +2007,11 @@ impl DevUiState {
         config.general.debounce_ms = new_cfg.debounce_ms.max(100);
         config.general.reconciliation_interval_secs = new_cfg.reconciliation_interval_secs.max(5);
         config.general.log_level = new_cfg.log_level;
+        if let Some(lang) = new_cfg.language.as_deref() {
+            let normalized = crate::i18n::normalize_language_code(lang);
+            config.general.language = normalized.to_string();
+            crate::i18n::set_language(normalized);
+        }
 
         let trimmed_backup = new_cfg.backup_dir.trim();
         if !trimmed_backup.is_empty() {

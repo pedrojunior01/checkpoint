@@ -155,18 +155,57 @@ pub fn get_config() -> Result<ConfigDto, String> {
         database_path: cfg.paths.database_path.to_string_lossy().to_string(),
         autostart,
         cloud_sync_path,
+        language: Some(cfg.general.language),
     })
+}
+
+pub struct TrayMenuState {
+    pub show: tauri::menu::MenuItem<tauri::Wry>,
+    pub hide: tauri::menu::MenuItem<tauri::Wry>,
+    pub reconcile: tauri::menu::MenuItem<tauri::Wry>,
+    pub quit: tauri::menu::MenuItem<tauri::Wry>,
+}
+
+fn update_tray_language(app: &tauri::AppHandle, lang: crate::i18n::Language) {
+    let strings = crate::i18n::tray_strings(lang);
+    if let Some(tray_state) = app.try_state::<TrayMenuState>() {
+        let _ = tray_state.show.set_text(strings.show);
+        let _ = tray_state.hide.set_text(strings.hide);
+        let _ = tray_state.reconcile.set_text(strings.reconcile);
+        let _ = tray_state.quit.set_text(strings.quit);
+    }
+    if let Some(tray) = app.tray_by_id("checkpoint-tray") {
+        let _ = tray.set_tooltip(Some(strings.tooltip));
+    }
+}
+
+#[tauri::command]
+pub async fn set_language(app: tauri::AppHandle, language: String) -> Result<String, String> {
+    let lang = crate::i18n::set_language(&language);
+    let path = config_path();
+    let mut cfg = Config::load(&path).unwrap_or_default();
+    cfg.general.language = lang.code().to_string();
+    let _ = cfg.save(&path);
+    update_tray_language(&app, lang);
+    Ok(lang.code().to_string())
 }
 
 #[tauri::command]
 pub async fn save_config(
+    app: tauri::AppHandle,
     state: State<'_, Arc<DevUiState>>,
     new_cfg: ConfigDto,
 ) -> Result<String, String> {
-    state
+    let requested_lang = new_cfg.language.clone();
+    let res = state
         .update_config(new_cfg)
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    if let Some(lang_code) = requested_lang {
+        let lang = crate::i18n::set_language(&lang_code);
+        update_tray_language(&app, lang);
+    }
+    Ok(res)
 }
 
 #[tauri::command]
@@ -542,6 +581,7 @@ pub fn run_tauri_app(state: Arc<DevUiState>) -> anyhow::Result<()> {
             window_close,
             get_config,
             save_config,
+            set_language,
             open_path_in_explorer,
             open_folder,
             open_logs_folder,
@@ -584,11 +624,19 @@ pub fn run_tauri_app(state: Arc<DevUiState>) -> anyhow::Result<()> {
             }
 
             // Configura System Tray
-            let show_item = MenuItemBuilder::with_id("show", "Abrir checkpoint").build(app)?;
-            let hide_item = MenuItemBuilder::with_id("hide", "Ocultar").build(app)?;
+            let tray_txt = crate::i18n::tray_strings(crate::i18n::current_language());
+            let show_item = MenuItemBuilder::with_id("show", tray_txt.show).build(app)?;
+            let hide_item = MenuItemBuilder::with_id("hide", tray_txt.hide).build(app)?;
             let reconcile_item =
-                MenuItemBuilder::with_id("reconcile", "Reconciliar Agora").build(app)?;
-            let quit_item = MenuItemBuilder::with_id("quit", "Sair do checkpoint").build(app)?;
+                MenuItemBuilder::with_id("reconcile", tray_txt.reconcile).build(app)?;
+            let quit_item = MenuItemBuilder::with_id("quit", tray_txt.quit).build(app)?;
+
+            app.manage(TrayMenuState {
+                show: show_item.clone(),
+                hide: hide_item.clone(),
+                reconcile: reconcile_item.clone(),
+                quit: quit_item.clone(),
+            });
 
             let menu = MenuBuilder::new(app)
                 .item(&show_item)
@@ -602,7 +650,7 @@ pub fn run_tauri_app(state: Arc<DevUiState>) -> anyhow::Result<()> {
             if let Some(ic) = app.default_window_icon().cloned() {
                 TrayIconBuilder::with_id("checkpoint-tray")
                     .icon(ic)
-                    .tooltip("checkpoint — Proteção de Saves")
+                    .tooltip(tray_txt.tooltip)
                     .menu(&menu)
                     .show_menu_on_left_click(false)
                     .on_menu_event(|app, event| match event.id().as_ref() {

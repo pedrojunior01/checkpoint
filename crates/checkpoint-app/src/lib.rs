@@ -2,6 +2,7 @@
 //!
 //! Camada de aplicação e ponto de entrada do executável checkpoint.
 
+pub mod i18n;
 pub mod logging;
 pub mod notifications;
 pub mod orchestrator;

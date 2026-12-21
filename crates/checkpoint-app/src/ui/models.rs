@@ -228,6 +228,8 @@ pub struct ConfigDto {
     pub autostart: bool,
     #[serde(default)]
     pub cloud_sync_path: Option<String>,
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// Configurações detalhadas da nuvem para a UI.

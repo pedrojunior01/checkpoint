@@ -127,13 +127,8 @@ pub fn notify_save_protected(game_name: &str, version: u32) {
         return;
     }
 
-    notify(
-        "checkpoint — Save Protegido",
-        format!(
-            "O save de '{}' foi protegido com sucesso (v{}).",
-            game_name, version
-        ),
-    );
+    let (title, message) = crate::i18n::toast_save_protected(game_name, version);
+    notify(title, message);
 }
 
 /// Notificação específica para quando o lote de snapshots for sincronizado na nuvem.
@@ -158,13 +153,8 @@ pub fn notify_cloud_synced(game_name: &str, version: u32, provider: &str) {
         other => other,
     };
 
-    notify(
-        "checkpoint — Sincronização Concluída",
-        format!(
-            "Backup de '{}' (v{}) sincronizado na nuvem via {}.",
-            game_name, version, provider_label
-        ),
-    );
+    let (title, message) = crate::i18n::toast_cloud_synced(game_name, version, provider_label);
+    notify(title, message);
 }
 
 /// Notificação específica para restauração concluída com sucesso (sempre emitida se ativo).
@@ -173,13 +163,8 @@ pub fn notify_restore_success(game_name: &str, version: u32) {
         return;
     }
 
-    notify(
-        "checkpoint — Restauração Concluída",
-        format!(
-            "O save de '{}' foi restaurado para a versão v{}.",
-            game_name, version
-        ),
-    );
+    let (title, message) = crate::i18n::toast_restore_success(game_name, version);
+    notify(title, message);
 }
 
 /// Notificação de aviso ou erro no checkpoint.
@@ -198,13 +183,8 @@ pub fn notify_conflict_detected(game_name: &str, detail: &str) {
         return;
     }
 
-    notify(
-        "checkpoint — Conflito Multi-PC Detectado",
-        format!(
-            "O save de '{}' divergiu entre dispositivos. {}",
-            game_name, detail
-        ),
-    );
+    let (title, message) = crate::i18n::toast_conflict_detected(game_name, detail);
+    notify(title, message);
 }
 
 #[cfg(test)]

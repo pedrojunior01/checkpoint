@@ -2,7 +2,7 @@
 
 **Versão Atual:** v1.1.1  
 **Data do Relatório:** Dezembro 2026  
-**Status do Projeto:** Release estável `v1.1.1` publicada na `main` com rotação de log em runtime, quarentena segura de objetos órfãos (14 dias), limpeza de backups locais na remoção de jogos, proteção de cópias `latest/` na nuvem, 270 testes verdes e 0 vulnerabilidades RustSec.
+**Status do Projeto:** Release estável `v1.1.1` publicada na `main` com rotação de log em runtime, quarentena segura de objetos órfãos (14 dias), limpeza de backups locais na remoção de jogos, proteção de cópias `latest/` na nuvem, 272 testes verdes e 0 vulnerabilidades RustSec. **Em desenvolvimento (local):** suporte multilíngue (i18n) em Português (`pt-BR`), Inglês (`en`) e Espanhol (`es`).
 
 ---
 
@@ -20,24 +20,24 @@ O **checkpoint** (organizado nos crates `checkpoint-*`) é um sistema completo e
 
 | Crate | Status | Cobertura / Entregas Principais |
 | :--- | :--- | :--- |
-| **`checkpoint-core`** | **100% Completo** | Modelos de domínio canônicos, manipulação lógica de caminhos Windows, detecção de arquivos internos e gerenciamento de Autostart (`HKCU\...\Run`). |
+| **`checkpoint-core`** | **100% Completo** | Modelos de domínio canônicos, configuração (incluindo preferência de idioma `general.language`), manipulação lógica de caminhos Windows, detecção de arquivos internos e gerenciamento de Autostart (`HKCU\...\Run`). |
 | **`checkpoint-db`** | **100% Completo** | SQLite bundled em modo WAL, migrações determinísticas 001 a 007 (`ignored_locations` e `content_hash`), índices `COLLATE NOCASE`, integridade `ON DELETE CASCADE` e repositórios com upsert idempotente. |
 | **`checkpoint-discovery`** | **100% Completo** | Mapeamento Steam ACF/VDF, GOG Registry (32 e 64-bit), emuladores, heurística genérica anti-falsos-positivos e catálogo Ludusavi (+53.000 jogos). Suporte a arquivos únicos (.sl2, .sav, .dat). |
 | **`checkpoint-monitor`** | **100% Completo** | Scanner físico com limites de traversal, `FileDebouncer` com coalescência, `StabilityChecker` com retry exponencial contra sharing violations e watcher dinâmico de pastas recém-criadas. |
 | **`checkpoint-backup`** | **100% Completo** | Hashing BLAKE3 em streaming constante $O(1)$ de RAM, snapshots versionados (`latest` e `daily`), poda transacional e restauração segura em 4 etapas com Safety Backups. |
 | **`checkpoint-cloud`** | **100% Completo** | Abstração `CloudProvider`, detecção automática de pastas locais do OneDrive e Google Drive, clientes OAuth 2.0 PKCE com armazenamento seguro no Windows Credential Manager e manifesto central de Disaster Recovery (`savevault_manifest.json`). |
 | **`checkpoint-sync`** | **100% Completo** | Motor `SyncEngine` assíncrono com desacoplamento de lock do banco, retentativas com backoff exponencial (até 5 tentativas), dead-lettering e transações atômicas de upload/deleção. |
-| **`checkpoint-app`** | **100% Completo** | Orquestrador unificado do checkpoint, interface gráfica Tauri v2 Desktop (sem console CMD, frameless, temas claro/escuro), bandeja do sistema (*System Tray*), updater com verificação SHA-256 obrigatória, 37 comandos IPC, `ui/models.rs`, logs rotativos em runtime e utilitários CLI (`scan_report`, `restore`, `--version`, `--help`). |
+| **`checkpoint-app`** | **100% Completo** | Orquestrador unificado do checkpoint, interface gráfica Tauri v2 Desktop (sem console CMD, frameless, temas claro/escuro), suporte multilíngue (`pt-BR`, `en`, `es` via `i18n.rs` e `i18n.js`), bandeja do sistema (*System Tray*) com atualização de idioma em tempo real, notificações Toast localizadas, updater com verificação SHA-256 obrigatória, 38 comandos IPC, `ui/models.rs`, logs rotativos em runtime e utilitários CLI (`scan_report`, `restore`, `--version`, `--help`). |
 
 ---
 
 ## 3. Bateria de Testes Automatizados (QA)
 
-A suíte de testes automatizados conta com **100% de aprovação** (**270 testes** em todos os crates do workspace, incluindo testes de segurança do servidor local, caminhos portáteis, objetos imutáveis BLAKE3, quarentena de órfãos, rotação de log em runtime, proteção de `Delete` na nuvem, updater com SHA-256 obrigatório e contrato Frontend↔IPC):
+A suíte de testes automatizados conta com **100% de aprovação** (**272 testes** em todos os crates do workspace, incluindo testes de segurança do servidor local, caminhos portáteis, objetos imutáveis BLAKE3, quarentena de órfãos, rotação de log em runtime, proteção de `Delete` na nuvem, updater com SHA-256 obrigatório, internacionalização `i18n` e contrato Frontend↔IPC):
 ```
 cargo test --workspace
 ```
-* **`checkpoint-app` (52 testes)**: Pipeline E2E, dev-ui, limpeza segura na remoção de jogos/homônimos, rotação de log em runtime, updater SHA-256 obrigatório, contrato Frontend↔IPC, worker de sync, reconciliação periódica, recuperação após crash e restauração segura.
+* **`checkpoint-app` (54 testes)**: Pipeline E2E, dev-ui, limpeza segura na remoção de jogos/homônimos, rotação de log em runtime, updater SHA-256 obrigatório, normalização e strings de `i18n`, contrato Frontend↔IPC, worker de sync, reconciliação periódica, recuperação após crash e restauração segura.
 * **`checkpoint-discovery` (51 testes)**: Parsing de manifestos Steam ACF, leitura do Registro GOG, expansão segura de variáveis, tradução de codinomes, resolução de manifestos e proteção de fallback offline.
 * **`checkpoint-cloud` (43 testes)**: Detecção de pastas locais, fluxo OAuth 2.0 PKCE S256 (RFC 7636) com proteção anti-CSRF (`state`), mock de upload/delete e persistência de manifesto.
 * **`checkpoint-db` (39 testes)**: Migrações 001–007, poda segura preservando `MAX(version)`, unicidade case-insensitive, persistência referencial, repositórios e idempotência de upsert.
@@ -85,6 +85,15 @@ cargo test --workspace
 - [x] Tradução de codinomes de estúdio, subida de subpastas estruturais e renomeação inline de jogos na UI (com modal de confirmação).
 - [x] Aba **Atividade (Histórico de Backups)** redesenhada em linhas compactas agrupadas por dia, com busca em tempo real, caminhos limpos e paginação.
 - [x] Teste automatizado de contrato Frontend↔IPC (`tests/ipc_contract.rs`) e recuperação segura de `Mutex` no `checkpoint-monitor`.
+
+### Em desenvolvimento (pós-`v1.1.1` / `v1.2`)
+- [x] Suporte multilíngue (i18n) em **Português (Brasil)** (`pt-BR`), **Inglês** (`en`) e **Espanhol** (`es`):
+  - Persistência do idioma em `config.toml` (`general.language`) e `localStorage` no frontend.
+  - Dicionário frontend completo (`ui/frontend/i18n.js`, 331 chaves revisadas em cada idioma) aplicado a abas, modais, diálogos, toasts, tooltips e formatação de datas por locale.
+  - Seletor **Idioma / Language / Idioma** na aba **Configurações** com atualização imediata da interface.
+  - Backend localizado (`src/i18n.rs`) com atualização em tempo real do menu e tooltip do System Tray (`set_language` IPC) e notificações nativas do Windows Toast.
+  - Revisão linguística e gramatical concluída em `en` e `es` (`i18n.rs` e `i18n.js`).
+- [ ] Internacionalizar saída CLI (`--help`, `list`, `restore`, `add`) e interface legada `DEV-UI-01` (`ui/assets.rs`).
 - [ ] Suporte a múltiplos perfis de save por jogo (slots manuais customizados).
 - [ ] Proteção da branch `main` exigindo aprovação do CI antes de merges.
 - [ ] Quebrar `ui/state.rs` e `main.rs` em módulos menores e avaliar atualização do `notify` 6 → 8.

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>checkpoint</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="i18n.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -23,13 +24,13 @@
     </div>
     <div data-tauri-drag-region class="titlebar-drag-spacer"></div>
     <div class="titlebar-controls">
-      <button id="titlebar-minimize" aria-label="Minimizar" class="btn-control">
+      <button id="titlebar-minimize" aria-label="Minimizar" data-i18n-aria-label="titlebar.minimize" class="btn-control">
         <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
-      <button id="titlebar-maximize" aria-label="Maximizar" class="btn-control">
+      <button id="titlebar-maximize" aria-label="Maximizar" data-i18n-aria-label="titlebar.maximize" class="btn-control">
         <svg style="width:12px;height:12px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
       </button>
-      <button id="titlebar-close" aria-label="Fechar" class="btn-control btn-close">
+      <button id="titlebar-close" aria-label="Fechar" data-i18n-aria-label="titlebar.close" class="btn-control btn-close">
         <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -54,19 +55,19 @@
       <nav class="sidebar-nav">
         <a id="nav-inicio" href="#" class="nav-link active">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Início</span>
+          <span data-i18n="nav.home">Início</span>
         </a>
         <a id="nav-jogos" href="#" class="nav-link">
           <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>
-          <span>Jogos</span>
+          <span data-i18n="nav.games">Jogos</span>
         </a>
         <a id="nav-atividade" href="#" class="nav-link">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Atividade</span>
+          <span data-i18n="nav.activity">Atividade</span>
         </a>
         <a id="nav-nuvem" href="#" class="nav-link">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 00-9.78 2.096A4.001 4.001 0 003 15z" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Nuvem</span>
+          <span data-i18n="nav.cloud">Nuvem</span>
         </a>
       </nav>
 
@@ -77,14 +78,14 @@
             <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span style="flex:1;">Configurações</span>
-          <span id="nav-config-update-badge" class="update-badge hidden">Nova</span>
+          <span style="flex:1;" data-i18n="nav.settings">Configurações</span>
+          <span id="nav-config-update-badge" class="update-badge hidden" data-i18n="nav.update_new">Nova</span>
         </a>
-        <button id="btn-open-help" type="button" class="nav-link sidebar-action-btn" title="Central de Ajuda e Guia Rápido">
+        <button id="btn-open-help" type="button" class="nav-link sidebar-action-btn" title="Central de Ajuda e Guia Rápido" data-i18n-title="nav.help_title">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Central de Ajuda</span>
+          <span data-i18n="nav.help">Central de Ajuda</span>
         </button>
-        <button id="btn-theme-toggle" type="button" class="nav-link sidebar-action-btn" title="Alternar Modo Escuro / Claro">
+        <button id="btn-theme-toggle" type="button" class="nav-link sidebar-action-btn" title="Alternar Modo Escuro / Claro" data-i18n-title="nav.theme_title">
           <svg id="theme-icon-sun" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
           <svg id="theme-icon-moon" style="display:none;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <span id="theme-toggle-label">Modo Claro</span>
@@ -104,17 +105,17 @@
               <svg style="width:18px;height:18px;" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
             </div>
             <div>
-              <h1 id="status-title" class="status-title">Verificando status...</h1>
-              <p id="status-text" class="status-subtitle">Carregando seus jogos e backups...</p>
+              <h1 id="status-title" class="status-title" data-i18n="home.status_checking">Verificando status...</h1>
+              <p id="status-text" class="status-subtitle" data-i18n="home.status_loading">Carregando seus jogos e backups...</p>
             </div>
           </div>
           <div class="status-actions">
             <!-- Dynamic Cloud Badge -->
-            <div id="cloud-status-badge" class="cloud-badge" style="cursor:pointer;" title="Clique para gerenciar a nuvem">
+            <div id="cloud-status-badge" class="cloud-badge" style="cursor:pointer;" title="Clique para gerenciar a nuvem" data-i18n-title="cloud.badge_title_manage">
               <span id="cloud-badge-icon"><svg style="width:16px;height:16px;flex-shrink:0;vertical-align:middle;" viewBox="0 0 24 24" fill="none"><path d="M4.5 20l4.5-8 4.5 8H4.5z" fill="#34A853"/><path d="M12 4l4.5 8H7.5L12 4z" fill="#4285F4"/><path d="M16.5 4l4.5 8-4.5 8-4.5-8 4.5-8z" fill="#FBBC04"/></svg></span>
-              <span id="cloud-badge-text">Nuvem</span>
+              <span id="cloud-badge-text" data-i18n="cloud.badge_default">Nuvem</span>
             </div>
-            <button id="btn-reconcile" class="btn-primary">
+            <button id="btn-reconcile" class="btn-primary" data-i18n="home.btn_reconcile">
               Verificar e Sincronizar
             </button>
           </div>
@@ -124,14 +125,14 @@
         <div class="kpi-grid">
           <div class="kpi-card">
             <span id="kpi-games" class="kpi-value">0</span>
-            <span class="kpi-label">jogos protegidos</span>
+            <span class="kpi-label" data-i18n="home.kpi_games">jogos protegidos</span>
           </div>
           <div class="kpi-card">
             <span id="kpi-saves" class="kpi-value">0</span>
-            <span id="kpi-saves-label" class="kpi-label">arquivos protegidos</span>
+            <span id="kpi-saves-label" class="kpi-label" data-i18n="home.kpi_files">arquivos protegidos</span>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Último backup</span>
+            <span class="kpi-label" data-i18n="home.kpi_last_backup">Último backup</span>
             <span id="kpi-time" class="kpi-value" style="font-size: 18px; margin-top: 8px;">—</span>
           </div>
         </div>
@@ -139,17 +140,17 @@
         <!-- Jogos recentes -->
         <div class="content-card">
           <div class="card-header">
-            <h2 class="card-title">Jogos recentes</h2>
+            <h2 class="card-title" data-i18n="home.recent_games">Jogos recentes</h2>
             <div style="display:flex;align-items:center;gap:10px;">
-              <button id="btn-scan-games-recentes" class="btn-secondary" style="font-size:12px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px;" title="Escanear e detectar jogos no computador">
+              <button id="btn-scan-games-recentes" class="btn-secondary" style="font-size:12px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px;" title="Escanear e detectar jogos no computador" data-i18n-title="home.btn_scan_games_title">
                 <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <span>Buscar Jogos</span>
+                <span data-i18n="home.btn_scan_games">Buscar Jogos</span>
               </button>
-              <a id="link-ver-todos" href="#" class="card-link">Ver todos →</a>
+              <a id="link-ver-todos" href="#" class="card-link" data-i18n="home.view_all">Ver todos →</a>
             </div>
           </div>
           <div id="jogos-recentes-list">
-            <p style="font-size: 13px; color: #94a3b8;">Carregando...</p>
+            <p style="font-size: 13px; color: #94a3b8;" data-i18n="common.loading">Carregando...</p>
           </div>
         </div>
       </div>
@@ -158,31 +159,31 @@
       <div id="tab-jogos" class="tab-content hidden">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Jogos Detectados</h2>
-            <span class="section-subtitle">Todos os locais de save monitorados</span>
+            <h2 class="section-title" data-i18n="games.title">Jogos Detectados</h2>
+            <span class="section-subtitle" data-i18n="games.subtitle">Todos os locais de save monitorados</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <button id="btn-clean-games" class="btn-secondary" style="display:flex;align-items:center;gap:6px;" title="Limpar registros antigos de jogos genéricos sem backups">
+            <button id="btn-clean-games" class="btn-secondary" style="display:flex;align-items:center;gap:6px;" title="Limpar registros antigos de jogos genéricos sem backups" data-i18n-title="games.btn_clean_title">
               <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              <span>Limpar Histórico</span>
+              <span data-i18n="games.btn_clean">Limpar Histórico</span>
             </button>
-            <button id="btn-scan-games" class="btn-secondary" style="display:flex;align-items:center;gap:6px;" title="Buscar e sincronizar jogos instalados no PC">
+            <button id="btn-scan-games" class="btn-secondary" style="display:flex;align-items:center;gap:6px;" title="Buscar e sincronizar jogos instalados no PC" data-i18n-title="games.btn_scan_title">
               <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              <span>Buscar Jogos</span>
+              <span data-i18n="home.btn_scan_games">Buscar Jogos</span>
             </button>
             <button id="btn-open-add-game" class="btn-primary" style="display:flex;align-items:center;gap:6px;">
-              <span>+ Adicionar Jogo</span>
+              <span data-i18n="games.btn_add">+ Adicionar Jogo</span>
             </button>
           </div>
         </div>
         <div class="search-bar-row">
           <div class="search-box-wrapper">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="jogos-search-input" class="search-input" placeholder="Buscar jogo monitorado..." />
+            <input type="text" id="jogos-search-input" class="search-input" placeholder="Buscar jogo monitorado..." data-i18n-placeholder="games.search_placeholder" />
           </div>
         </div>
         <div id="jogos-list">
-          <p style="font-size: 13px; color: #94a3b8;">Carregando...</p>
+          <p style="font-size: 13px; color: #94a3b8;" data-i18n="common.loading">Carregando...</p>
         </div>
       </div>
 
@@ -190,25 +191,25 @@
       <div id="tab-atividade" class="tab-content hidden">
         <div class="section-header" style="margin-bottom: 10px;">
           <div>
-            <h2 class="section-title">Histórico de Backups</h2>
-            <span id="atividade-count-subtitle" class="section-subtitle">Versões imutáveis prontas para restauração segura (com Safety Backup automático)</span>
+            <h2 class="section-title" data-i18n="activity.title">Histórico de Backups</h2>
+            <span id="atividade-count-subtitle" class="section-subtitle" data-i18n="activity.subtitle">Versões imutáveis prontas para restauração segura (com Safety Backup automático)</span>
           </div>
         </div>
         <div class="activity-toolbar">
           <div class="search-box-wrapper" style="flex: 1; min-width: 180px;">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="atividade-search-input" class="search-input" placeholder="Filtrar por arquivo, slot ou jogo..." />
+            <input type="text" id="atividade-search-input" class="search-input" placeholder="Filtrar por arquivo, slot ou jogo..." data-i18n-placeholder="activity.search_placeholder" />
           </div>
           <select id="atividade-game-filter" class="config-select activity-select">
-            <option value="">Todos os jogos</option>
+            <option value="" data-i18n="activity.all_games">Todos os jogos</option>
           </select>
           <label class="activity-toggle-pill">
             <input id="atividade-only-saves" type="checkbox" checked />
-            <span>Apenas saves principais</span>
+            <span data-i18n="activity.only_primary">Apenas saves principais</span>
           </label>
         </div>
         <div id="atividade-list" class="activity-feed">
-          <p style="font-size: 13px; color: #94a3b8;">Carregando...</p>
+          <p style="font-size: 13px; color: #94a3b8;" data-i18n="common.loading">Carregando...</p>
         </div>
       </div>
 
@@ -216,15 +217,15 @@
       <div id="tab-nuvem" class="tab-content hidden">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Status da Nuvem</h2>
-            <span class="section-subtitle">Sincronização remota e backup redundante</span>
+            <h2 class="section-title" data-i18n="cloud.title">Status da Nuvem</h2>
+            <span class="section-subtitle" data-i18n="cloud.subtitle">Sincronização remota e backup redundante</span>
           </div>
           <button id="btn-open-cloud-config" class="btn-secondary" style="display:flex;align-items:center;gap:6px;">
-            <span>Configurar Nuvem</span>
+            <span data-i18n="cloud.btn_configure">Configurar Nuvem</span>
           </button>
         </div>
         <div id="nuvem-info">
-          <p style="font-size: 13px; color: #94a3b8;">Carregando...</p>
+          <p style="font-size: 13px; color: #94a3b8;" data-i18n="common.loading">Carregando...</p>
         </div>
       </div>
 
@@ -232,96 +233,107 @@
       <div id="tab-config" class="tab-content hidden">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Configurações</h2>
-            <p class="section-subtitle">Ajuste os parâmetros de monitoramento e diretórios locais</p>
+            <h2 class="section-title" data-i18n="settings.title">Configurações</h2>
+            <p class="section-subtitle" data-i18n="settings.subtitle">Ajuste os parâmetros de monitoramento e diretórios locais</p>
           </div>
-          <button id="btn-save-config" class="btn-primary">
+          <button id="btn-save-config" class="btn-primary" data-i18n="settings.btn_save">
             Salvar Alterações
           </button>
         </div>
 
         <div id="config-form">
+          <!-- Idioma -->
+          <div class="config-card">
+            <span class="config-label" data-i18n="settings.language_label">Idioma / Language / Idioma</span>
+            <select id="cfg-language" class="config-select">
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+            <span class="config-help" data-i18n="settings.language_help">Altere o idioma da interface, menu da bandeja e notificações do sistema.</span>
+          </div>
+
           <!-- Pasta de Backups -->
           <div class="config-card">
             <div class="config-header">
-              <span class="config-label">Pasta de Backups Locais</span>
-              <button id="btn-open-backup-dir" class="btn-secondary" type="button">Abrir no Explorer</button>
+              <span class="config-label" data-i18n="settings.backup_dir_label">Pasta de Backups Locais</span>
+              <button id="btn-open-backup-dir" class="btn-secondary" type="button" data-i18n="common.open_explorer">Abrir no Explorer</button>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <input id="cfg-backup-dir" type="text" class="config-input" style="flex:1;" placeholder="C:\Users\...\checkpoint_Backups" />
-              <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="cfg-backup-dir" data-dialog-title="Selecionar Pasta de Backups Locais">Procurar...</button>
+              <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="cfg-backup-dir" data-dialog-title="Selecionar Pasta de Backups Locais" data-i18n-dialog-title="settings.backup_dir_dialog" data-i18n="common.browse">Procurar...</button>
             </div>
-            <span class="config-help">Diretório onde os arquivos de save são empacotados e versionados localmente.</span>
+            <span class="config-help" data-i18n="settings.backup_dir_help">Diretório onde os arquivos de save são empacotados e versionados localmente.</span>
           </div>
 
           <!-- Pasta de Sincronização em Nuvem -->
           <div class="config-card">
             <div class="config-header">
-              <span class="config-label">Pasta de Sincronização em Nuvem</span>
-              <button id="btn-open-cloud-sync-dir" class="btn-secondary" type="button">Abrir no Explorer</button>
+              <span class="config-label" data-i18n="settings.cloud_sync_label">Pasta de Sincronização em Nuvem</span>
+              <button id="btn-open-cloud-sync-dir" class="btn-secondary" type="button" data-i18n="common.open_explorer">Abrir no Explorer</button>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <input id="cfg-cloud-sync-path" type="text" class="config-input" style="flex:1;" placeholder="G:\Meu Drive\checkpoint" />
-              <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="cfg-cloud-sync-path" data-dialog-title="Selecionar Pasta de Sincronização em Nuvem">Procurar...</button>
+              <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="cfg-cloud-sync-path" data-dialog-title="Selecionar Pasta de Sincronização em Nuvem" data-i18n-dialog-title="settings.cloud_sync_dialog" data-i18n="common.browse">Procurar...</button>
             </div>
-            <span class="config-help">Diretório onde os backups são espelhados na nuvem (Google Drive, OneDrive ou pasta sincronizada).</span>
+            <span class="config-help" data-i18n="settings.cloud_sync_help">Diretório onde os backups são espelhados na nuvem (Google Drive, OneDrive ou pasta sincronizada).</span>
           </div>
 
           <!-- Banco de Dados -->
           <div class="config-card">
             <div class="config-header">
-              <span class="config-label">Banco de Dados SQLite</span>
-              <button id="btn-open-db-dir" class="btn-secondary" type="button">Abrir Pasta</button>
+              <span class="config-label" data-i18n="settings.db_label">Banco de Dados SQLite</span>
+              <button id="btn-open-db-dir" class="btn-secondary" type="button" data-i18n="common.open_folder">Abrir Pasta</button>
             </div>
             <input id="cfg-database-path" type="text" class="config-input" readonly style="opacity:0.8; cursor:default;" />
-            <span class="config-help">Local do arquivo de índice e histórico dos snapshots locais.</span>
+            <span class="config-help" data-i18n="settings.db_help">Local do arquivo de índice e histórico dos snapshots locais.</span>
           </div>
 
           <!-- Grid de Parâmetros -->
           <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
             <div class="config-card">
-              <span class="config-label">Versões Máximas por Save</span>
+              <span class="config-label" data-i18n="settings.max_versions_label">Versões Máximas por Save</span>
               <select id="cfg-max-versions" class="config-select">
-                <option value="5">5 versões</option>
-                <option value="10">10 versões (Recomendado)</option>
-                <option value="20">20 versões</option>
-                <option value="50">50 versões</option>
+                <option value="5" data-i18n="settings.max_versions_5">5 versões</option>
+                <option value="10" data-i18n="settings.max_versions_10">10 versões (Recomendado)</option>
+                <option value="20" data-i18n="settings.max_versions_20">20 versões</option>
+                <option value="50" data-i18n="settings.max_versions_50">50 versões</option>
               </select>
-              <span class="config-help">Histórico máximo preservado por savegame antes da poda automática.</span>
+              <span class="config-help" data-i18n="settings.max_versions_help">Histórico máximo preservado por savegame antes da poda automática.</span>
             </div>
 
             <div class="config-card">
-              <span class="config-label">Intervalo de Reconciliação</span>
+              <span class="config-label" data-i18n="settings.reconcile_label">Intervalo de Reconciliação</span>
               <select id="cfg-reconcile-interval" class="config-select">
-                <option value="15">15 segundos (Rápido)</option>
-                <option value="30">30 segundos (Padrão)</option>
-                <option value="60">1 minuto</option>
-                <option value="300">5 minutos</option>
+                <option value="15" data-i18n="settings.reconcile_15">15 segundos (Rápido)</option>
+                <option value="30" data-i18n="settings.reconcile_30">30 segundos (Padrão)</option>
+                <option value="60" data-i18n="settings.reconcile_60">1 minuto</option>
+                <option value="300" data-i18n="settings.reconcile_300">5 minutos</option>
               </select>
-              <span class="config-help">Ciclo de varredura periódica para detecção de arquivos modificados fora do watcher.</span>
+              <span class="config-help" data-i18n="settings.reconcile_help">Ciclo de varredura periódica para detecção de arquivos modificados fora do watcher.</span>
             </div>
           </div>
 
           <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
             <div class="config-card">
-              <span class="config-label">Estabilização (Debounce)</span>
+              <span class="config-label" data-i18n="settings.debounce_label">Estabilização (Debounce)</span>
               <select id="cfg-debounce-ms" class="config-select">
-                <option value="1000">1000 ms (1 segundo)</option>
-                <option value="2000">2000 ms (2 segundos)</option>
-                <option value="3000">3000 ms (3 segundos)</option>
+                <option value="1000" data-i18n="settings.debounce_1000">1000 ms (1 segundo)</option>
+                <option value="2000" data-i18n="settings.debounce_2000">2000 ms (2 segundos)</option>
+                <option value="3000" data-i18n="settings.debounce_3000">3000 ms (3 segundos)</option>
               </select>
-              <span class="config-help">Tempo de espera após o último salvamento para garantir que o jogo fechou o arquivo.</span>
+              <span class="config-help" data-i18n="settings.debounce_help">Tempo de espera após o último salvamento para garantir que o jogo fechou o arquivo.</span>
             </div>
 
             <div class="config-card">
-              <span class="config-label">Nível de Log</span>
+              <span class="config-label" data-i18n="settings.log_level_label">Nível de Log</span>
               <select id="cfg-log-level" class="config-select">
-                <option value="info">Info (Padrão)</option>
-                <option value="debug">Debug (Detalhado)</option>
-                <option value="warn">Warn (Apenas avisos)</option>
-                <option value="error">Error (Apenas erros)</option>
+                <option value="info" data-i18n="settings.log_info">Info (Padrão)</option>
+                <option value="debug" data-i18n="settings.log_debug">Debug (Detalhado)</option>
+                <option value="warn" data-i18n="settings.log_warn">Warn (Apenas avisos)</option>
+                <option value="error" data-i18n="settings.log_error">Error (Apenas erros)</option>
               </select>
-              <span class="config-help">Verbosidade das mensagens no console e diagnósticos.</span>
+              <span class="config-help" data-i18n="settings.log_level_help">Verbosidade das mensagens no console e diagnósticos.</span>
             </div>
           </div>
 
@@ -329,8 +341,8 @@
           <div class="config-card">
             <div style="display:flex; align-items:center; justify-content:space-between;">
               <div>
-                <span class="config-label">Iniciar com o Windows</span>
-                <p class="config-help">Executa o checkpoint silenciosamente em segundo plano ao iniciar o sistema operacional.</p>
+                <span class="config-label" data-i18n="settings.autostart_label">Iniciar com o Windows</span>
+                <p class="config-help" data-i18n="settings.autostart_help">Executa o checkpoint silenciosamente em segundo plano ao iniciar o sistema operacional.</p>
               </div>
               <input id="cfg-autostart" type="checkbox" style="width: 18px; height: 18px; cursor: pointer;" />
             </div>
@@ -338,17 +350,17 @@
 
           <!-- Manutenção do Sistema -->
           <div class="config-card">
-            <span class="config-label">Manutenção e Integridade</span>
-            <span class="config-help">Limpeza preventiva do banco SQLite e exportação de segurança física dos arquivos de save.</span>
+            <span class="config-label" data-i18n="settings.maintenance_label">Manutenção e Integridade</span>
+            <span class="config-help" data-i18n="settings.maintenance_help">Limpeza preventiva do banco SQLite e exportação de segurança física dos arquivos de save.</span>
             <div style="display:flex; gap: 10px; margin-top: 6px; flex-wrap: wrap;">
               <button id="btn-optimize-db" type="button" class="btn-secondary" style="display:flex;align-items:center;gap:6px;">
-                <span>🧹 Otimizar Banco de Dados</span>
+                <span data-i18n="settings.btn_optimize_db">🧹 Otimizar Banco de Dados</span>
               </button>
               <button id="btn-export-zip" type="button" class="btn-secondary" style="display:flex;align-items:center;gap:6px;">
-                <span>📦 Exportar Backups (ZIP)</span>
+                <span data-i18n="settings.btn_export_zip">📦 Exportar Backups (ZIP)</span>
               </button>
               <button id="btn-open-logs" type="button" class="btn-secondary" data-action="open-logs" style="display:flex;align-items:center;gap:6px;">
-                <span>📄 Abrir Pasta de Logs</span>
+                <span data-i18n="settings.btn_open_logs">📄 Abrir Pasta de Logs</span>
               </button>
             </div>
           </div>
@@ -357,21 +369,21 @@
           <div class="config-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
               <div>
-                <span class="config-label">Sobre e Atualizações</span>
-                <p id="update-status-text" class="config-help" style="margin-top:4px;">Versão instalada: <strong id="app-current-version">...</strong></p>
+                <span class="config-label" data-i18n="settings.about_label">Sobre e Atualizações</span>
+                <p id="update-status-text" class="config-help" style="margin-top:4px;"><span data-i18n="settings.installed_version">Versão instalada:</span> <strong id="app-current-version">...</strong></p>
               </div>
               <div style="display:flex;gap:8px;align-items:center;">
-                <button id="btn-check-updates" type="button" class="btn-secondary">Verificar Atualizações</button>
-                <button id="btn-open-releases-github" type="button" class="btn-secondary">Ver no GitHub</button>
+                <button id="btn-check-updates" type="button" class="btn-secondary" data-i18n="settings.btn_check_updates">Verificar Atualizações</button>
+                <button id="btn-open-releases-github" type="button" class="btn-secondary" data-i18n="settings.btn_view_github">Ver no GitHub</button>
               </div>
             </div>
             <div id="update-available-panel" class="update-panel hidden">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                 <div>
-                  <p id="update-available-title" style="font-size:13.5px;font-weight:700;color:#38bdf8;">Nova versão disponível</p>
-                  <p class="config-help" style="margin-top:2px;">O instalador oficial será baixado do GitHub e o checkpoint será fechado automaticamente para concluir a atualização.</p>
+                  <p id="update-available-title" style="font-size:13.5px;font-weight:700;color:#38bdf8;" data-i18n="settings.update_available_title">Nova versão disponível</p>
+                  <p class="config-help" style="margin-top:2px;" data-i18n="settings.update_available_desc">O instalador oficial será baixado do GitHub e o checkpoint será fechado automaticamente para concluir a atualização.</p>
                 </div>
-                <button id="btn-install-update" type="button" class="btn-primary">Baixar e Instalar</button>
+                <button id="btn-install-update" type="button" class="btn-primary" data-i18n="settings.btn_download_install">Baixar e Instalar</button>
               </div>
               <pre id="update-release-notes" class="update-notes hidden"></pre>
             </div>
@@ -379,10 +391,10 @@
 
           <!-- Jogos Ignorados (Blacklist) -->
           <div class="config-card">
-            <span class="config-label">Jogos Ignorados (Blacklist)</span>
-            <span class="config-help">Jogos que você removeu do monitoramento. Desbloqueie aqui caso queira voltar a protegê-los.</span>
+            <span class="config-label" data-i18n="settings.blacklist_label">Jogos Ignorados (Blacklist)</span>
+            <span class="config-help" data-i18n="settings.blacklist_help">Jogos que você removeu do monitoramento. Desbloqueie aqui caso queira voltar a protegê-los.</span>
             <div id="ignored-locations-list" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
-              <p style="font-size:12px;color:#94a3b8;">Nenhum jogo ignorado.</p>
+              <p style="font-size:12px;color:#94a3b8;" data-i18n="settings.blacklist_empty">Nenhum jogo ignorado.</p>
             </div>
           </div>
 
@@ -400,26 +412,26 @@
 <div id="modal-add-game" class="modal-overlay hidden">
   <div class="modal-container">
     <div class="modal-header">
-      <h3 class="modal-title">Adicionar Jogo Manualmente</h3>
+      <h3 class="modal-title" data-i18n="modal.add_game_title">Adicionar Jogo Manualmente</h3>
       <button id="btn-close-add-game" class="modal-close-btn">✕</button>
     </div>
     <div class="modal-body">
       <div>
-        <label class="config-label" style="display:block;margin-bottom:4px;">Nome do Jogo</label>
-        <input type="text" id="add-game-name" class="config-input" placeholder="Ex: Hollow Knight, Dark Souls..." />
+        <label class="config-label" style="display:block;margin-bottom:4px;" data-i18n="modal.add_game_name_label">Nome do Jogo</label>
+        <input type="text" id="add-game-name" class="config-input" placeholder="Ex: Hollow Knight, Dark Souls..." data-i18n-placeholder="modal.add_game_name_placeholder" />
       </div>
       <div>
-        <label class="config-label" style="display:block;margin-bottom:4px;">Pasta do Save</label>
+        <label class="config-label" style="display:block;margin-bottom:4px;" data-i18n="modal.add_game_path_label">Pasta do Save</label>
         <div style="display:flex;gap:8px;align-items:center;">
-          <input type="text" id="add-game-path" class="config-input" style="flex:1;" placeholder="C:\Users\...\AppData\Local\..." />
-          <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="add-game-path" data-dialog-title="Selecionar Pasta de Save do Jogo">Procurar...</button>
+          <input type="text" id="add-game-path" class="config-input" style="flex:1;" placeholder="C:\Users\...\AppData\Local\..." data-i18n-placeholder="modal.add_game_path_placeholder" />
+          <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="add-game-path" data-dialog-title="Selecionar Pasta de Save do Jogo" data-i18n-dialog-title="modal.add_game_path_dialog" data-i18n="common.browse">Procurar...</button>
         </div>
-        <span class="config-help">Selecione ou cole o caminho exato onde os arquivos de save são gravados.</span>
+        <span class="config-help" data-i18n="modal.add_game_path_help">Selecione ou cole o caminho exato onde os arquivos de save são gravados.</span>
       </div>
     </div>
     <div class="modal-footer">
-      <button id="btn-cancel-add-game" class="btn-secondary">Cancelar</button>
-      <button id="btn-submit-add-game" class="btn-primary">Adicionar Jogo</button>
+      <button id="btn-cancel-add-game" class="btn-secondary" data-i18n="common.cancel">Cancelar</button>
+      <button id="btn-submit-add-game" class="btn-primary" data-i18n="modal.add_game_submit">Adicionar Jogo</button>
     </div>
   </div>
 </div>
@@ -429,65 +441,65 @@
   <div class="modal-container">
     <div class="modal-header">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-        <h3 id="modal-details-title" class="modal-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Detalhes do Jogo</h3>
-        <button id="btn-details-rename-toggle" type="button" class="btn-secondary" style="font-size:11px;padding:3px 8px;flex-shrink:0;" title="Renomear este jogo">Renomear</button>
+        <h3 id="modal-details-title" class="modal-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" data-i18n="modal.details_default_title">Detalhes do Jogo</h3>
+        <button id="btn-details-rename-toggle" type="button" class="btn-secondary" style="font-size:11px;padding:3px 8px;flex-shrink:0;" title="Renomear este jogo" data-i18n-title="modal.details_rename_title" data-i18n="common.rename">Renomear</button>
       </div>
       <button id="btn-close-details" class="modal-close-btn">✕</button>
     </div>
     <div class="modal-body">
       <div id="details-rename-row" class="hidden" style="display:flex;gap:8px;align-items:center;">
-        <input type="text" id="details-rename-input" class="config-input" style="flex:1;" maxlength="120" placeholder="Digite o nome oficial do jogo" />
-        <button id="btn-details-rename-save" type="button" class="btn-primary" style="padding:7px 12px;font-size:12px;">Salvar</button>
-        <button id="btn-details-rename-cancel" type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;">Cancelar</button>
+        <input type="text" id="details-rename-input" class="config-input" style="flex:1;" maxlength="120" placeholder="Digite o nome oficial do jogo" data-i18n-placeholder="modal.details_rename_placeholder" />
+        <button id="btn-details-rename-save" type="button" class="btn-primary" style="padding:7px 12px;font-size:12px;" data-i18n="common.save">Salvar</button>
+        <button id="btn-details-rename-cancel" type="button" class="btn-secondary" style="padding:7px 10px;font-size:12px;" data-i18n="common.cancel">Cancelar</button>
       </div>
       <div>
-        <span class="config-label">Caminho de Salvamento</span>
+        <span class="config-label" data-i18n="modal.details_path_label">Caminho de Salvamento</span>
         <p id="modal-details-path" class="modal-path-text" style="font-family:ui-monospace, monospace;font-size:12px;margin-top:4px;word-break:break-all;"></p>
       </div>
       <div style="display:flex;gap:20px;">
         <div>
-          <span class="config-label">Arquivos Monitorados</span>
+          <span class="config-label" data-i18n="modal.details_files_label">Arquivos Monitorados</span>
           <p id="modal-details-files" style="font-size:14px;font-weight:600;margin-top:2px;">0</p>
         </div>
         <div>
-          <span class="config-label">Status no Disco</span>
-          <p id="modal-details-disk" style="font-size:14px;font-weight:600;margin-top:2px;color:#10b981;">Existe</p>
+          <span class="config-label" data-i18n="modal.details_disk_label">Status no Disco</span>
+          <p id="modal-details-disk" style="font-size:14px;font-weight:600;margin-top:2px;color:#10b981;">—</p>
         </div>
         <div>
-          <span class="config-label">Último Backup</span>
+          <span class="config-label" data-i18n="modal.details_last_backup_label">Último Backup</span>
           <p id="modal-details-backup" style="font-size:14px;font-weight:600;margin-top:2px;color:var(--text-primary, #f1f5f9);">—</p>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button id="btn-details-backup-now" class="btn-primary" style="width:100%;">Fazer Backup Agora</button>
-        <button id="btn-details-open-folder" class="btn-secondary" style="width:100%;">Abrir Pasta no Explorer</button>
+        <button id="btn-details-backup-now" class="btn-primary" style="width:100%;" data-i18n="modal.details_btn_backup_now">Fazer Backup Agora</button>
+        <button id="btn-details-open-folder" class="btn-secondary" style="width:100%;" data-i18n="modal.details_btn_open_folder">Abrir Pasta no Explorer</button>
       </div>
       <div style="border-top:1px solid rgba(148,163,184,0.15);padding-top:12px;margin-top:6px;">
-        <span class="config-label" style="display:block;margin-bottom:8px;">Opções de Restauração Segura</span>
+        <span class="config-label" style="display:block;margin-bottom:8px;" data-i18n="modal.details_restore_section">Opções de Restauração Segura</span>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <button id="btn-details-restore-latest" class="btn-primary" style="display:flex;flex-direction:column;align-items:flex-start;padding:10px 12px;gap:3px;text-align:left;cursor:pointer;">
             <div style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;">
               <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-              <span>Restaurar Último Save</span>
+              <span data-i18n="modal.details_restore_latest">Restaurar Último Save</span>
             </div>
-            <span style="font-size:11px;opacity:0.85;">Mais recente (tempo real)</span>
+            <span style="font-size:11px;opacity:0.85;" data-i18n="modal.details_restore_latest_desc">Mais recente (tempo real)</span>
           </button>
           <button id="btn-details-restore-daily" class="btn-secondary" style="display:flex;flex-direction:column;align-items:flex-start;padding:10px 12px;gap:3px;text-align:left;cursor:pointer;">
             <div style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;">
               <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span>Restaurar Save Diário</span>
+              <span data-i18n="modal.details_restore_daily">Restaurar Save Diário</span>
             </div>
-            <span style="font-size:11px;opacity:0.85;">Marco do início do dia</span>
+            <span style="font-size:11px;opacity:0.85;" data-i18n="modal.details_restore_daily_desc">Marco do início do dia</span>
           </button>
         </div>
       </div>
     </div>
     <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;">
-      <button id="btn-details-delete-game" class="btn-secondary" style="color:#ef4444;border-color:rgba(239,68,68,0.3);display:inline-flex;align-items:center;gap:6px;" title="Remover este jogo do checkpoint">
+      <button id="btn-details-delete-game" class="btn-secondary" style="color:#ef4444;border-color:rgba(239,68,68,0.3);display:inline-flex;align-items:center;gap:6px;" title="Remover este jogo do checkpoint" data-i18n-title="modal.details_btn_remove_title">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-        <span>Remover Jogo</span>
+        <span data-i18n="modal.details_btn_remove">Remover Jogo</span>
       </button>
-      <button id="btn-details-close" class="btn-secondary">Fechar</button>
+      <button id="btn-details-close" class="btn-secondary" data-i18n="common.close">Fechar</button>
     </div>
   </div>
 </div>
@@ -496,26 +508,26 @@
 <div id="modal-cloud-config" class="modal-overlay hidden">
   <div class="modal-container">
     <div class="modal-header">
-      <h3 class="modal-title">Configurar Sincronização em Nuvem</h3>
+      <h3 class="modal-title" data-i18n="modal.cloud_title">Configurar Sincronização em Nuvem</h3>
       <button id="btn-close-cloud" class="modal-close-btn">✕</button>
     </div>
     <div class="modal-body">
       <div>
-        <span class="config-label" style="display:block;margin-bottom:6px;">Pastas Sincronizadas Detectadas</span>
+        <span class="config-label" style="display:block;margin-bottom:6px;" data-i18n="modal.cloud_detected_label">Pastas Sincronizadas Detectadas</span>
         <div id="cloud-detected-list" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
       <div>
-        <span class="config-label" style="display:block;margin-bottom:4px;">Ou Caminho Personalizado</span>
+        <span class="config-label" style="display:block;margin-bottom:4px;" data-i18n="modal.cloud_custom_label">Ou Caminho Personalizado</span>
         <div style="display:flex;gap:8px;align-items:center;">
-          <input type="text" id="cloud-custom-path" class="config-input" style="flex:1;" placeholder="Ex: D:\Nuvem\checkpoint_saves" />
-          <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="cloud-custom-path" data-dialog-title="Selecionar Pasta Sincronizada na Nuvem">Procurar...</button>
+          <input type="text" id="cloud-custom-path" class="config-input" style="flex:1;" placeholder="Ex: D:\Nuvem\checkpoint_saves" data-i18n-placeholder="modal.cloud_custom_placeholder" />
+          <button type="button" class="btn-secondary" data-action="pick-folder" data-target-input="cloud-custom-path" data-dialog-title="Selecionar Pasta Sincronizada na Nuvem" data-i18n-dialog-title="modal.cloud_custom_dialog" data-i18n="common.browse">Procurar...</button>
         </div>
-        <span class="config-help">Pasta local sincronizada por Google Drive para Desktop, OneDrive, Dropbox, etc.</span>
+        <span class="config-help" data-i18n="modal.cloud_custom_help">Pasta local sincronizada por Google Drive para Desktop, OneDrive, Dropbox, etc.</span>
       </div>
     </div>
     <div class="modal-footer">
-      <button id="btn-cancel-cloud" class="btn-secondary">Cancelar</button>
-      <button id="btn-save-cloud" class="btn-primary">Salvar Provedor</button>
+      <button id="btn-cancel-cloud" class="btn-secondary" data-i18n="common.cancel">Cancelar</button>
+      <button id="btn-save-cloud" class="btn-primary" data-i18n="modal.cloud_btn_save">Salvar Provedor</button>
     </div>
   </div>
 </div>
@@ -524,19 +536,19 @@
 <div id="modal-help" class="modal-overlay hidden">
   <div class="modal-container" style="max-width:520px;">
     <div class="modal-header">
-      <h3 class="modal-title">Central de Ajuda — checkpoint</h3>
+      <h3 class="modal-title" data-i18n="modal.help_title">Central de Ajuda — checkpoint</h3>
       <button id="btn-close-help" class="modal-close-btn">✕</button>
     </div>
     <div class="modal-body modal-help-body" style="font-size:13px;line-height:1.65;display:flex;flex-direction:column;gap:10px;">
-      <p><strong>Como o checkpoint protege seus saves?</strong></p>
-      <p>• <strong>Detecção Automática:</strong> Encontra seus jogos na Steam, Epic Games, Xbox/Game Pass, GOG, EA e Ubisoft automaticamente — ou adicione qualquer pasta manualmente na aba <strong>Jogos</strong>.</p>
-      <p>• <strong>Backup em Tempo Real:</strong> Sempre que um jogo salva seu progresso, o checkpoint cria um snapshot automático preservando todas as subpastas e slots (AutoSave, ManualSave, etc.).</p>
-      <p>• <strong>Restauração Segura (Safety Backup):</strong> Antes de restaurar um save antigo, o progresso atual na pasta do jogo é copiado para segurança, evitando qualquer perda acidental.</p>
-      <p>• <strong>Nuvem Organizada e Novo PC:</strong> Sincronize seus saves em pastas organizadas pelo nome do jogo no Google Drive, OneDrive ou pasta local, e restaure jogos inteiros em outro PC pela aba <strong>Nuvem</strong>.</p>
-      <p>• <strong>Jogos Ignorados e Logs:</strong> Jogos removidos do monitoramento podem ser reativados em <strong>Configurações</strong>, onde você também encontra a pasta de logs para diagnóstico.</p>
+      <p><strong data-i18n="modal.help_intro">Como o checkpoint protege seus saves?</strong></p>
+      <p data-i18n-html="modal.help_auto">• <strong>Detecção Automática:</strong> Encontra seus jogos na Steam, Epic Games, Xbox/Game Pass, GOG, EA e Ubisoft automaticamente — ou adicione qualquer pasta manualmente na aba <strong>Jogos</strong>.</p>
+      <p data-i18n-html="modal.help_realtime">• <strong>Backup em Tempo Real:</strong> Sempre que um jogo salva seu progresso, o checkpoint cria um snapshot automático preservando todas as subpastas e slots (AutoSave, ManualSave, etc.).</p>
+      <p data-i18n-html="modal.help_safety">• <strong>Restauração Segura (Safety Backup):</strong> Antes de restaurar um save antigo, o progresso atual na pasta do jogo é copiado para segurança, evitando qualquer perda acidental.</p>
+      <p data-i18n-html="modal.help_cloud">• <strong>Nuvem Organizada e Novo PC:</strong> Sincronize seus saves em pastas organizadas pelo nome do jogo no Google Drive, OneDrive ou pasta local, e restaure jogos inteiros em outro PC pela aba <strong>Nuvem</strong>.</p>
+      <p data-i18n-html="modal.help_ignored">• <strong>Jogos Ignorados e Logs:</strong> Jogos removidos do monitoramento podem ser reativados em <strong>Configurações</strong>, onde você também encontra a pasta de logs para diagnóstico.</p>
     </div>
     <div class="modal-footer">
-      <button id="btn-help-close" class="btn-primary">Entendi</button>
+      <button id="btn-help-close" class="btn-primary" data-i18n="modal.help_ok">Entendi</button>
     </div>
   </div>
 </div>
@@ -545,15 +557,15 @@
 <div id="modal-confirm" class="modal-overlay hidden">
   <div class="modal-container" style="max-width:440px;">
     <div class="modal-header">
-      <h3 id="modal-confirm-title" class="modal-title">Confirmar Ação</h3>
+      <h3 id="modal-confirm-title" class="modal-title" data-i18n="common.confirm_action">Confirmar Ação</h3>
       <button id="modal-confirm-close" class="modal-close-btn">✕</button>
     </div>
     <div class="modal-body">
       <p id="modal-confirm-message" class="modal-confirm-text" style="font-size:13px;line-height:1.6;white-space:pre-line;"></p>
     </div>
     <div class="modal-footer">
-      <button id="modal-confirm-cancel" class="btn-secondary">Cancelar</button>
-      <button id="modal-confirm-ok" class="btn-primary">Confirmar</button>
+      <button id="modal-confirm-cancel" class="btn-secondary" data-i18n="common.cancel">Cancelar</button>
+      <button id="modal-confirm-ok" class="btn-primary" data-i18n="common.confirm">Confirmar</button>
     </div>
   </div>
 </div>
