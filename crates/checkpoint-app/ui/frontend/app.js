@@ -1,5 +1,159 @@
 const { invoke } = window.__TAURI__.core;
 
+// ── Barrinha discreta de operação ─────────────────────────────────────────────
+// Só a barra fina no topo do conteúdo: sem card e sem textos mudando (o app
+// é para todo tipo de usuário). Conta operações simultâneas e a sincronização
+// em segundo plano (arquivos pendentes) para não sumir no meio de outra.
+const activityBar = (() => {
+    let running = 0;          // operações disparadas pelo usuário
+    let background = false;   // sincronização em segundo plano (pendentes > 0)
+    let hideTimer = null;
+
+    function barEl() { return document.getElementById("op-bar"); }
+    function announce(text) {
+        const live = document.getElementById("op-bar-live");
+        if (live) live.textContent = text;
+    }
+    function show(state) {
+        const bar = barEl();
+        if (!bar) return;
+        bar.className = `op-bar on ${state}`;
+    }
+    function finishState(ok, label) {
+        show(ok ? "done" : "error");
+        if (label) announce(label);
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+            const bar = barEl();
+            if (bar) bar.className = "op-bar";
+        }, ok ? 1200 : 3500);
+    }
+
+    return {
+        start(label) {
+            running += 1;
+            clearTimeout(hideTimer);
+            show("running");
+            if (label) announce(label);
+        },
+        finish(ok = true, label = "") {
+            running = Math.max(0, running - 1);
+            if (running > 0 || background) return; // outra operação ainda roda
+            finishState(ok, label);
+        },
+        // Apaga o fundo sem o verde de "concluído" (teto de polling/erro):
+        // a sincronização NÃO terminou, só paramos de observar.
+        stopBackground() {
+            background = false;
+            if (running === 0) {
+                clearTimeout(hideTimer);
+                const bar = barEl();
+                if (bar) bar.className = "op-bar";
+            }
+        },
+        setBackground(active) {
+            if (active && !background) {
+                background = true;
+                clearTimeout(hideTimer);
+                show("running");
+                announce("Sincronizando...");
+            } else if (!active && background) {
+                background = false;
+                if (running === 0) finishState(true, "Sincronização concluída.");
+            }
+        },
+    };
+})();
+
+async function withActivityBar(startLabel, fn, doneLabel, errorLabel) {
+    activityBar.start(startLabel);
+    try {
+        const result = await fn();
+        activityBar.finish(true, doneLabel);
+        return result;
+    } catch (e) {
+        activityBar.finish(false, errorLabel);
+        throw e;
+    }
+}
+
+// Polling leve dos arquivos pendentes: só enquanto houver pendentes,
+// a cada 5s, e para sozinho ao zerar. Sem polling permanente — e com
+// teto: se os pendentes não zerarem (PC offline, erro persistente de
+// upload), para de consultar e apaga a barrinha após ~2 min em vez de
+// animar/consultar para sempre. Retoma em eventos naturais: voltar a
+// ficar online ou recarregar o dashboard (loadInicio chama de novo,
+// e uma chamada nova zera o contador de tentativas).
+const PENDING_SYNC_MAX_POLLS = 24; // 24 x 5s = ~2 min
+let pendingSyncPollTimer = null;
+let pendingSyncPollCount = 0;
+let pendingSyncLastKnown = 0;
+
+function stopPendingSyncPolling() {
+    if (pendingSyncPollTimer) clearInterval(pendingSyncPollTimer);
+    pendingSyncPollTimer = null;
+    pendingSyncPollCount = 0;
+}
+
+function watchPendingSync(pendingSync) {
+    pendingSyncLastKnown = pendingSync;
+    if (pendingSync <= 0) {
+        stopPendingSyncPolling();
+        activityBar.setBackground(false);
+        return;
+    }
+    activityBar.setBackground(true);
+    if (pendingSyncPollTimer) return; // já consultando; não reinicia o teto
+    pendingSyncPollCount = 0;
+    pendingSyncPollTimer = setInterval(async () => {
+        pendingSyncPollCount += 1;
+        try {
+            const data = await invoke("get_dashboard_status");
+            const pending = data.sync_pending_count ?? 0;
+            pendingSyncLastKnown = pending;
+            if (pending === 0) {
+                stopPendingSyncPolling();
+                activityBar.setBackground(false); // verde: concluiu de verdade
+                loadInicio(); // atualiza banner/KPIs uma vez ao terminar
+                return;
+            }
+        } catch (e) {
+            console.error("Erro ao verificar sincronização pendente:", e);
+            stopPendingSyncPolling();
+            activityBar.stopBackground();
+            return;
+        }
+        if (pendingSyncPollCount >= PENDING_SYNC_MAX_POLLS) {
+            // Pendentes persistem (provável offline): para o polling e a
+            // animação. Volta a observar no evento "online" ou no próximo
+            // loadInicio (troca de aba / refresh de 10s na aba Início).
+            stopPendingSyncPolling();
+            activityBar.stopBackground();
+        }
+    }, 5000);
+}
+
+window.addEventListener("online", () => {
+    if (pendingSyncLastKnown > 0) watchPendingSync(pendingSyncLastKnown);
+});
+
+// ── Cantos arredondados da janela ─────────────────────────────────────────────
+// Janela transparente + border-radius no contêiner (style.css). Ao maximizar,
+// os cantos voltam a ser retos para não sobrar buraco nos cantos da tela.
+let windowCornersFrame = null;
+async function syncWindowCorners() {
+    try {
+        const maximized = await invoke("window_is_maximized");
+        document.body.classList.toggle("window-maximized", Boolean(maximized));
+    } catch (e) {
+        console.error("Erro ao verificar estado da janela:", e);
+    }
+}
+window.addEventListener("resize", () => {
+    if (windowCornersFrame) cancelAnimationFrame(windowCornersFrame);
+    windowCornersFrame = requestAnimationFrame(syncWindowCorners);
+});
+
 // ── Utilitários ───────────────────────────────────────────────────────────────
 
 function escapeHtml(value) {
@@ -171,27 +325,53 @@ function formatBytes(bytes) {
 
 // ── Notificações Flutuantes (Toast) ──────────────────────────────────────────
 
+// Mensagem simples para todo usuário + detalhe real do erro (o backend
+// devolve textos úteis, ex.: limite de taxa do GitHub HTTP 403/429 e
+// falha de integridade SHA-256 — esconder isso atrás de um genérico
+// deixava o usuário sem saber o que fazer). O console.error continua
+// nos catch para diagnóstico.
+function errorDetail(err) {
+    const detail = String(err?.message ?? err ?? "").trim();
+    return detail;
+}
+function showErrorToast(message, err) {
+    const detail = errorDetail(err);
+    showToast(detail ? `${message} Detalhe: ${detail}` : message, "error");
+}
+
 function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     if (!container) return;
+    // Toast em formato de bandeirinha de checkpoint: mastro com bolinha
+    // dourada + flâmula com recorte em V (ver .toast-* no style.css).
     const toast = document.createElement("div");
     toast.className = `toast ${type}`;
-    const icon = type === "success" ? "✓" : type === "error" ? "✕" : "ℹ";
+    toast.setAttribute("role", "status");
+    const pole = document.createElement("span");
+    pole.className = "toast-pole";
+    pole.setAttribute("aria-hidden", "true");
+    const flag = document.createElement("span");
+    flag.className = "toast-flag";
+    const icons = {
+        success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
+        error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="1.4" fill="currentColor" stroke="none"/><path d="M12 11.5V17"/></svg>'
+    };
     const iconSpan = document.createElement("span");
-    iconSpan.style.fontWeight = "700";
-    iconSpan.style.fontSize = "14px";
-    iconSpan.textContent = icon;
+    iconSpan.className = "toast-icon";
+    iconSpan.innerHTML = icons[type] || icons.info;
     const msgSpan = document.createElement("span");
-    msgSpan.style.flex = "1";
+    msgSpan.className = "toast-message";
     msgSpan.textContent = String(message ?? "");
-    toast.append(iconSpan, msgSpan);
+    flag.append(iconSpan, msgSpan);
+    toast.append(pole, flag);
     container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add("show"));
+    // Erro fica mais tempo na tela: agora ele carrega o detalhe real.
     setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transform = "translateY(10px)";
-        toast.style.transition = "all 0.3s ease";
-        setTimeout(() => toast.remove(), 300);
-    }, 4000);
+        toast.classList.add("leaving");
+        setTimeout(() => toast.remove(), 260);
+    }, type === "error" ? 8000 : 4000);
 }
 
 // ── Diálogo Moderno de Confirmação In-App ─────────────────────────────────────
@@ -204,12 +384,26 @@ function showConfirmDialog(title, message, options = {}) {
         const okBtn = document.getElementById("modal-confirm-ok");
         const cancelBtn = document.getElementById("modal-confirm-cancel");
         const closeBtn = document.getElementById("modal-confirm-close");
+        const detailsEl = document.getElementById("modal-confirm-details");
+        const linkBtn = document.getElementById("modal-confirm-link");
         if (!modal) {
             resolve(window.confirm(`${title}\n\n${message}`));
             return;
         }
         titleEl.textContent = title;
         msgEl.textContent = message;
+        // Detalhes opcionais (ex.: notas da nova versão) e link
+        // opcional (ex.: "Ver no GitHub") sem fechar o modal.
+        if (detailsEl) {
+            detailsEl.textContent = options.details || "";
+            detailsEl.classList.toggle("hidden", !options.details);
+        }
+        if (linkBtn) {
+            linkBtn.textContent = options.linkLabel || "Ver no GitHub";
+            linkBtn.classList.toggle("hidden", !options.onLink);
+        }
+        const onLink = () => { options.onLink?.(); };
+        linkBtn?.addEventListener("click", onLink);
         okBtn.textContent = options.confirmLabel || "Confirmar";
         cancelBtn.textContent = options.cancelLabel || "Cancelar";
         okBtn.className = options.danger ? "btn-danger" : "btn-primary";
@@ -220,6 +414,7 @@ function showConfirmDialog(title, message, options = {}) {
             okBtn.removeEventListener("click", onOk);
             cancelBtn.removeEventListener("click", onCancel);
             closeBtn?.removeEventListener("click", onCancel);
+            linkBtn?.removeEventListener("click", onLink);
             document.removeEventListener("keydown", onKeyDown);
         };
         const onOk = () => { cleanup(); resolve(true); };
@@ -302,11 +497,10 @@ btnTitleClose?.addEventListener("click", () => {
     invoke("window_close").catch(console.error);
 });
 
-// Duplo clique na barra de título para maximizar/restaurar
-document.querySelector(".titlebar-drag-spacer")?.addEventListener("dblclick", () => {
-    invoke("window_toggle_maximize").catch(console.error);
-});
-document.querySelector(".titlebar-brand")?.addEventListener("dblclick", () => {
+// Duplo clique em qualquer parte arrastável da barra de título
+// maximiza/restaura (os botões de janela ficam de fora).
+document.querySelector(".titlebar")?.addEventListener("dblclick", (e) => {
+    if (e.target.closest(".titlebar-controls")) return;
     invoke("window_toggle_maximize").catch(console.error);
 });
 
@@ -512,6 +706,7 @@ async function loadInicio() {
         const totalGames = data.save_locations_count ?? 0;
         const totalFiles = data.snapshots_count ?? 0;
         const pendingSync = data.sync_pending_count ?? 0;
+        watchPendingSync(pendingSync);
 
         if (elGames) elGames.textContent = totalGames;
         if (elSaves) elSaves.textContent = totalFiles;
@@ -772,17 +967,22 @@ window.triggerScanGames = async function() {
     const savedState = buttons.map(b => ({ btn: b, html: b.innerHTML }));
     buttons.forEach(b => {
         b.disabled = true;
-        b.innerHTML = `<span style="width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;display:inline-block;animation:spin 0.8s linear infinite;"></span><span>Buscando...</span>`;
+        b.innerHTML = `<span class="btn-spinner"></span> <span>Buscando...</span>`;
     });
 
-    showToast("Varrendo Steam, GOG e pastas locais por jogos...", "info");
     try {
-        const res = await invoke("scan_games");
-        showToast(`Varredura concluída! ${res.games_count} jogo(s) detectado(s), ${res.locations_count} local(is) monitorado(s).`, "success");
+        const res = await withActivityBar(
+            "Buscando jogos...",
+            () => invoke("scan_games"),
+            "Busca concluída.",
+            "Não foi possível buscar os jogos."
+        );
+        showToast(`Busca concluída — ${res.games_count} jogo(s) detectado(s).`, "success");
         await loadJogos();
         await loadInicio();
     } catch (err) {
-        showToast(`Erro ao escanear jogos: ${err}`, "error");
+        console.error("Erro ao buscar jogos:", err);
+        showErrorToast("Não foi possível buscar os jogos. Tente de novo.", err);
     } finally {
         savedState.forEach(s => {
             s.btn.disabled = false;
@@ -921,15 +1121,21 @@ window.openGameDetails = function(locationId) {
         backupNowBtn.textContent = "Fazer Backup Agora";
         backupNowBtn.onclick = async () => {
             backupNowBtn.disabled = true;
-            backupNowBtn.textContent = "Fazendo backup...";
+            backupNowBtn.innerHTML = `<span class="btn-spinner"></span> Fazendo backup...`;
             try {
-                const msg = await invoke("backup_game_now", { locationId: loc.id });
+                const msg = await withActivityBar(
+                    "Fazendo backup...",
+                    () => invoke("backup_game_now", { locationId: loc.id }),
+                    "Backup concluído.",
+                    "Não foi possível fazer o backup."
+                );
                 showToast(msg, "success");
                 await loadJogos();
                 await loadInicio();
                 if (backupEl) backupEl.textContent = "agora mesmo";
             } catch (err) {
-                showToast(`Erro ao fazer backup: ${err}`, "error");
+                console.error("Erro ao fazer backup:", err);
+                showErrorToast("Não foi possível fazer o backup. Tente de novo.", err);
             } finally {
                 backupNowBtn.disabled = false;
                 backupNowBtn.textContent = "Fazer Backup Agora";
@@ -969,8 +1175,10 @@ window.handleRestoreGame = async function(locationId, gameName, targetType) {
     );
     if (!confirmed) return;
 
+    activityBar.start("Restaurando save...");
     try {
         const result = await invoke("restore_game_saves", { locationId: String(locationId), targetType });
+        activityBar.finish(Boolean(result.success), result.success ? "Restauração concluída." : "Não foi possível restaurar.");
         if (result.success) {
             showToast(`Restauração de "${gameName}" (${typeLabel}) concluída com sucesso!`, "success");
             document.getElementById("modal-game-details")?.classList.add("hidden");
@@ -981,7 +1189,9 @@ window.handleRestoreGame = async function(locationId, gameName, targetType) {
             showToast(`Falha na restauração: ${result.error || "Erro desconhecido"}`, "error");
         }
     } catch (e) {
-        showToast(`Erro ao restaurar: ${e}`, "error");
+        activityBar.finish(false, "Não foi possível restaurar.");
+        console.error("Erro ao restaurar:", e);
+        showErrorToast("Não foi possível restaurar. Tente de novo.", e);
     }
 };
 
@@ -1285,8 +1495,10 @@ window.handleRestoreSnapshot = async function(id, gameName, version, targetType 
     );
     if (!confirmed) return;
 
+    activityBar.start("Restaurando save...");
     try {
         const result = await invoke("restore_snapshot", { snapshotId: id, targetType: targetType || null });
+        activityBar.finish(Boolean(result.success), result.success ? "Restauração concluída." : "Não foi possível restaurar.");
         if (result.success) {
             showToast(`Restauração concluída! Save revertido para ${typeLabel}.`, "success");
             loadAtividade();
@@ -1294,7 +1506,9 @@ window.handleRestoreSnapshot = async function(id, gameName, version, targetType 
             showToast(`Falha na restauração: ${result.error || "Erro desconhecido"}`, "error");
         }
     } catch (e) {
-        showToast(`Erro ao restaurar: ${e}`, "error");
+        activityBar.finish(false, "Não foi possível restaurar.");
+        console.error("Erro ao restaurar:", e);
+        showErrorToast("Não foi possível restaurar. Tente de novo.", e);
     }
 };
 
@@ -1493,8 +1707,10 @@ window.handleRestoreGameFromCloud = async function(gameName, btnEl) {
         btnEl.disabled = true;
         btnEl.textContent = "Restaurando...";
     }
+    activityBar.start("Restaurando da nuvem...");
     try {
         const res = await invoke("restore_game_from_cloud", { gameName });
+        activityBar.finish(res.files_failed === 0, res.files_failed === 0 ? "Restauração concluída." : "Restauração parcial.");
         if (res.files_failed === 0) {
             showToast(`"${res.game_name}" restaurado da nuvem! ${res.files_restored} arquivo(s) gravado(s) com segurança.`, "success");
         } else {
@@ -1503,7 +1719,9 @@ window.handleRestoreGameFromCloud = async function(gameName, btnEl) {
         await loadInicio();
         await loadJogos();
     } catch (e) {
-        showToast(`Erro ao restaurar da nuvem: ${e}`, "error");
+        activityBar.finish(false, "Não foi possível restaurar da nuvem.");
+        console.error("Erro ao restaurar da nuvem:", e);
+        showErrorToast("Não foi possível restaurar da nuvem. Tente de novo.", e);
     } finally {
         if (btnEl) {
             btnEl.disabled = false;
@@ -1813,19 +2031,26 @@ document.getElementById("btn-export-zip")?.addEventListener("click", async () =>
 
 document.getElementById("btn-reconcile")?.addEventListener("click", async () => {
     const btn = document.getElementById("btn-reconcile");
+    const originalHtml = btn ? btn.innerHTML : "";
     if (btn) {
-        btn.textContent = "Sincronizando...";
+        btn.innerHTML = `<span class="btn-spinner"></span> Sincronizando...`;
         btn.disabled = true;
     }
     try {
-        const result = await invoke("trigger_reconcile");
-        showToast(`Reconciliação concluída: ${result}`, "success");
+        await withActivityBar(
+            "Sincronizando...",
+            () => invoke("trigger_reconcile"),
+            "Sincronização concluída.",
+            "Não foi possível sincronizar."
+        );
+        showToast("Sincronização concluída.", "success");
         loadInicio();
     } catch (e) {
-        showToast(`Erro na reconciliação: ${e}`, "error");
+        console.error("Erro ao sincronizar:", e);
+        showErrorToast("Não foi possível sincronizar. Tente de novo.", e);
     } finally {
         if (btn) {
-            btn.textContent = "Sincronizar Agora";
+            btn.innerHTML = originalHtml;
             btn.disabled = false;
         }
     }
@@ -1848,16 +2073,15 @@ async function initAppVersion() {
 
 async function runUpdateCheck(silent = false) {
     const checkBtn = document.getElementById("btn-check-updates");
-    const statusText = document.getElementById("update-status-text");
+    const updateLine = document.getElementById("update-line");
+    const versionEl = document.getElementById("app-current-version");
     const panel = document.getElementById("update-available-panel");
-    const titleEl = document.getElementById("update-available-title");
-    const notesEl = document.getElementById("update-release-notes");
     const installBtn = document.getElementById("btn-install-update");
-    const navBadge = document.getElementById("nav-config-update-badge");
+    const updateCard = document.getElementById("sidebar-update-card");
 
     if (!silent && checkBtn) {
         checkBtn.disabled = true;
-        checkBtn.textContent = "Verificando...";
+        checkBtn.classList.add("spinning");
     }
 
     try {
@@ -1865,49 +2089,43 @@ async function runUpdateCheck(silent = false) {
         latestUpdateInfo = info;
 
         if (info.update_available) {
-            if (statusText) {
-                statusText.textContent = `Versão instalada: v${info.current_version} — Nova versão v${info.latest_version} disponível!`;
-            }
-            if (titleEl) {
-                titleEl.textContent = `Nova versão v${info.latest_version} disponível`;
-            }
-            if (notesEl) {
-                if (info.release_notes && info.release_notes.trim()) {
-                    notesEl.textContent = info.release_notes.trim();
-                    notesEl.classList.remove("hidden");
-                } else {
-                    notesEl.classList.add("hidden");
-                }
-            }
+            // Card simplificado: uma linha + botão, versão sempre dinâmica.
+            if (updateLine) updateLine.textContent = "Nova versão disponível";
+            versionEl?.classList.add("hidden");
             if (installBtn) {
-                const canAutoInstall = Boolean(info.installer_url && info.installer_name && info.installer_sha256_url);
-                installBtn.textContent = canAutoInstall
-                    ? `Baixar e Instalar v${info.latest_version}`
-                    : "Abrir Download no GitHub";
+                // Rótulo simples; a versão vai no tooltip e na
+                // confirmação ao clicar.
+                installBtn.textContent = "Atualizar";
+                const tip = `Nova versão v${info.latest_version} disponível — clique para atualizar`;
+                installBtn.title = tip;
+                installBtn.setAttribute("aria-label", tip);
             }
             panel?.classList.remove("hidden");
-            navBadge?.classList.remove("hidden");
+            updateCard?.classList.add("available");
             if (!silent) {
                 showToast(`Nova versão v${info.latest_version} disponível!`, "info");
             }
         } else {
-            if (statusText) {
-                statusText.textContent = `Versão instalada: v${info.current_version} — Você já está na versão mais recente.`;
+            if (updateLine) updateLine.textContent = "Checkpoint";
+            if (versionEl) {
+                versionEl.textContent = `v${info.current_version}`;
+                versionEl.classList.remove("hidden");
             }
             panel?.classList.add("hidden");
-            navBadge?.classList.add("hidden");
+            updateCard?.classList.remove("available");
             if (!silent) {
-                showToast(`Você já está na versão mais recente (v${info.current_version}).`, "success");
+                showToast("Você já está na versão mais recente.", "success");
             }
         }
     } catch (e) {
+        console.error("Erro ao verificar atualizações:", e);
         if (!silent) {
-            showToast(`Não foi possível verificar atualizações: ${e}`, "error");
+            showErrorToast("Não foi possível verificar atualizações. Tente de novo.", e);
         }
     } finally {
         if (!silent && checkBtn) {
             checkBtn.disabled = false;
-            checkBtn.textContent = "Verificar Atualizações";
+            checkBtn.classList.remove("spinning");
         }
     }
 }
@@ -1916,33 +2134,56 @@ document.getElementById("btn-check-updates")?.addEventListener("click", () => {
     runUpdateCheck(false);
 });
 
+// Acesso discreto às Releases (nos dois estados do card),
+// reaproveitando o comando open_release_url original. As notas da
+// nova versão aparecem na confirmação ao clicar em "Atualizar".
 document.getElementById("btn-open-releases-github")?.addEventListener("click", () => {
     const url = latestUpdateInfo?.release_url || DEFAULT_RELEASES_URL;
     invoke("open_release_url", { url }).catch((e) =>
-        showToast(`Erro ao abrir página no GitHub: ${e}`, "error")
+        showErrorToast("Não foi possível abrir a página no GitHub.", e)
     );
 });
 
+
+
 document.getElementById("btn-install-update")?.addEventListener("click", async () => {
     if (!latestUpdateInfo) return;
-    if (!latestUpdateInfo.installer_url || !latestUpdateInfo.installer_name || !latestUpdateInfo.installer_sha256_url) {
+    const canAutoInstall = Boolean(
+        latestUpdateInfo.installer_url &&
+        latestUpdateInfo.installer_name &&
+        latestUpdateInfo.installer_sha256_url
+    );
+    const openReleases = () => {
         invoke("open_release_url", {
             url: latestUpdateInfo.release_url || DEFAULT_RELEASES_URL
-        }).catch((e) => showToast(`Erro ao abrir página de release: ${e}`, "error"));
+        }).catch((e) => showErrorToast("Não foi possível abrir a página no GitHub.", e));
+    };
+
+    // Confirmação antes de instalar: é aqui que o usuário vê a versão
+    // e o resumo do que mudou, sem poluir o card da sidebar.
+    const confirmed = await showConfirmDialog(
+        `Deseja atualizar para a versão v${latestUpdateInfo.latest_version}?`,
+        canAutoInstall
+            ? `O instalador oficial (${latestUpdateInfo.installer_name}) será baixado diretamente do GitHub.\n\nAssim que o instalador abrir, o Checkpoint será encerrado automaticamente para aplicar a atualização com segurança.`
+            : "A página de download oficial será aberta no GitHub para você baixar a nova versão.",
+        {
+            confirmLabel: canAutoInstall ? "Baixar e Instalar" : "Abrir no GitHub",
+            details: (latestUpdateInfo.release_notes || "").trim(),
+            linkLabel: "Ver no GitHub",
+            onLink: openReleases,
+        }
+    );
+    if (!confirmed) return; // cancelar não instala nada
+
+    if (!canAutoInstall) {
+        openReleases();
         return;
     }
-
-    const confirmed = await showConfirmDialog(
-        `Atualizar para v${latestUpdateInfo.latest_version}`,
-        `O instalador oficial (${latestUpdateInfo.installer_name}) será baixado diretamente do GitHub.\n\nAssim que o instalador abrir, o checkpoint será encerrado automaticamente para aplicar a atualização com segurança.`,
-        { confirmLabel: "Baixar e Instalar" }
-    );
-    if (!confirmed) return;
 
     const btn = document.getElementById("btn-install-update");
     if (btn) {
         btn.disabled = true;
-        btn.textContent = "Baixando instalador...";
+        btn.textContent = "Baixando...";
     }
     try {
         await invoke("install_update", {
@@ -1950,12 +2191,13 @@ document.getElementById("btn-install-update")?.addEventListener("click", async (
             installerName: latestUpdateInfo.installer_name,
             installerSha256Url: latestUpdateInfo.installer_sha256_url || null
         });
-        showToast("Instalador verificado e iniciado! Fechando o checkpoint para atualizar...", "success");
+        showToast("Atualização baixada. Fechando o Checkpoint para atualizar...", "success");
     } catch (e) {
-        showToast(`Falha ao baixar/iniciar atualização: ${e}`, "error");
+        console.error("Erro ao baixar atualização:", e);
+        showErrorToast("Não foi possível baixar a atualização. Tente de novo.", e);
         if (btn) {
             btn.disabled = false;
-            btn.textContent = `Baixar e Instalar v${latestUpdateInfo.latest_version}`;
+            btn.textContent = "Atualizar";
         }
     }
 });
@@ -1964,6 +2206,7 @@ document.getElementById("btn-install-update")?.addEventListener("click", async (
 
 document.addEventListener("DOMContentLoaded", () => {
     initTheme();
+    syncWindowCorners();
     initAppVersion();
     showTab("nav-inicio");
     loadInicio();

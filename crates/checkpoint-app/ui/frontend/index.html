@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>checkpoint</title>
+  <title>Checkpoint</title>
   <link rel="stylesheet" href="style.css" />
   <script src="app.js" defer></script>
 </head>
@@ -12,14 +12,10 @@
 <div class="app-container">
 
   <!-- ── TitleBar ── -->
-  <header class="titlebar">
+  <header class="titlebar" data-tauri-drag-region>
     <div data-tauri-drag-region class="titlebar-brand">
-      <div class="titlebar-logo-icon">
-        <svg style="width:10px;height:10px;fill:none;stroke:#ffffff;stroke-width:2;" viewBox="0 0 24 24">
-          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <span class="titlebar-logo-text">checkpoint</span>
+      <div class="titlebar-logo-icon flag-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="3" r="1.8" fill="#f59e0b"/><path d="M5 4.6V21" fill="none" stroke="#8aa3bf" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 5h13.3L16 8.6l3.5 3.6H6.2Z" fill="#1296d8"/><path d="M6.2 5h2.4v7.2H6.2Z" fill="#0b6fae"/><path d="M2.9 21h4.2" fill="none" stroke="#8aa3bf" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <span class="titlebar-logo-text">Checkpoint</span>
     </div>
     <div data-tauri-drag-region class="titlebar-drag-spacer"></div>
     <div class="titlebar-controls">
@@ -38,16 +34,17 @@
   <!-- ── App Body ── -->
   <div class="app-body">
 
+    <!-- Barrinha discreta de operação: só a barra no topo do conteúdo,
+         sem textos mudando. O fim é avisado pelo toast. -->
+    <div id="op-bar" class="op-bar" aria-hidden="true"><i></i></div>
+    <span id="op-bar-live" class="sr-only" role="status" aria-live="polite"></span>
+
     <!-- ── Sidebar ── -->
     <aside class="app-sidebar">
       <!-- Logo Brand -->
       <div class="sidebar-logo">
-        <div class="logo-box">
-          <svg style="width:16px;height:16px;fill:none;stroke:#ffffff;stroke-width:2.2;" viewBox="0 0 24 24">
-            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <span class="logo-text">checkpoint</span>
+        <div class="logo-box flag-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="3" r="1.8" fill="#f59e0b"/><path d="M5 4.6V21" fill="none" stroke="#8aa3bf" stroke-width="2.2" stroke-linecap="round"/><path d="M6.2 5h13.3L16 8.6l3.5 3.6H6.2Z" fill="#1296d8"/><path d="M6.2 5h2.4v7.2H6.2Z" fill="#0b6fae"/><path d="M2.9 21h4.2" fill="none" stroke="#8aa3bf" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <span class="logo-text">Checkpoint</span>
       </div>
 
       <!-- Navigation -->
@@ -72,13 +69,35 @@
 
       <!-- Settings & Quick Actions at bottom -->
       <div class="sidebar-footer">
+        <!-- Card de atualização (substitui o bloco das Configurações) -->
+        <!-- Simplificado: uma linha só. Atualizado = check + versão;
+             com nova versão = "Nova versão disponível" + botão Atualizar. -->
+        <div id="sidebar-update-card" class="sidebar-update-card">
+          <div class="update-card-top">
+            <span class="update-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg>
+            </span>
+            <span class="update-card-version"><span id="update-line">Checkpoint</span> <strong id="app-current-version">...</strong></span>
+            <button id="btn-check-updates" type="button" class="update-icon-btn" title="Verificar atualizações" aria-label="Verificar atualizações">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg>
+            </button>
+          </div>
+          <div id="update-available-panel" class="update-panel hidden">
+            <button id="btn-install-update" type="button" class="btn-primary update-install-btn">Atualizar</button>
+          </div>
+          <!-- Discreto, sem poluir o card: só o acesso às Releases.
+               O resumo do que mudou aparece na confirmação ao clicar
+               em "Atualizar". -->
+          <div class="update-card-links">
+            <button id="btn-open-releases-github" type="button" class="update-link-btn">Ver no GitHub</button>
+          </div>
+        </div>
         <a id="nav-config" href="#" class="nav-link">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <span style="flex:1;">Configurações</span>
-          <span id="nav-config-update-badge" class="update-badge hidden">Nova</span>
         </a>
         <button id="btn-open-help" type="button" class="nav-link sidebar-action-btn" title="Central de Ajuda e Guia Rápido">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -353,30 +372,6 @@
             </div>
           </div>
 
-          <!-- Sobre e Atualizações -->
-          <div class="config-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-              <div>
-                <span class="config-label">Sobre e Atualizações</span>
-                <p id="update-status-text" class="config-help" style="margin-top:4px;">Versão instalada: <strong id="app-current-version">...</strong></p>
-              </div>
-              <div style="display:flex;gap:8px;align-items:center;">
-                <button id="btn-check-updates" type="button" class="btn-secondary">Verificar Atualizações</button>
-                <button id="btn-open-releases-github" type="button" class="btn-secondary">Ver no GitHub</button>
-              </div>
-            </div>
-            <div id="update-available-panel" class="update-panel hidden">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                <div>
-                  <p id="update-available-title" style="font-size:13.5px;font-weight:700;color:#38bdf8;">Nova versão disponível</p>
-                  <p class="config-help" style="margin-top:2px;">O instalador oficial será baixado do GitHub e o checkpoint será fechado automaticamente para concluir a atualização.</p>
-                </div>
-                <button id="btn-install-update" type="button" class="btn-primary">Baixar e Instalar</button>
-              </div>
-              <pre id="update-release-notes" class="update-notes hidden"></pre>
-            </div>
-          </div>
-
           <!-- Jogos Ignorados (Blacklist) -->
           <div class="config-card">
             <span class="config-label">Jogos Ignorados (Blacklist)</span>
@@ -524,7 +519,7 @@
 <div id="modal-help" class="modal-overlay hidden">
   <div class="modal-container" style="max-width:520px;">
     <div class="modal-header">
-      <h3 class="modal-title">Central de Ajuda — checkpoint</h3>
+      <h3 class="modal-title">Central de Ajuda — Checkpoint</h3>
       <button id="btn-close-help" class="modal-close-btn">✕</button>
     </div>
     <div class="modal-body modal-help-body" style="font-size:13px;line-height:1.65;display:flex;flex-direction:column;gap:10px;">
@@ -550,6 +545,8 @@
     </div>
     <div class="modal-body">
       <p id="modal-confirm-message" class="modal-confirm-text" style="font-size:13px;line-height:1.6;white-space:pre-line;"></p>
+      <pre id="modal-confirm-details" class="update-notes hidden" style="margin-top:12px;"></pre>
+      <button id="modal-confirm-link" type="button" class="update-link-btn hidden" style="margin-top:10px;">Ver no GitHub</button>
     </div>
     <div class="modal-footer">
       <button id="modal-confirm-cancel" class="btn-secondary">Cancelar</button>
