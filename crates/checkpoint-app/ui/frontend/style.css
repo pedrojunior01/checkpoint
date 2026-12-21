@@ -1321,10 +1321,12 @@ body.dark #modal-details-files {
   display: grid;
   place-items: center;
 }
-.logo-box.flag-mark { width: 32px; height: 34px; }
-.logo-box.flag-mark svg { width: 30px; height: 30px; display: block; }
+.logo-box.flag-mark { width: 32px; height: 32px; }
+.logo-box.flag-mark svg,
+.logo-box.flag-mark img { width: 32px; height: 32px; display: block; border-radius: 7px; object-fit: cover; }
 .titlebar-logo-icon.flag-mark { width: 19px; height: 19px; }
-.titlebar-logo-icon.flag-mark svg { width: 19px; height: 19px; display: block; }
+.titlebar-logo-icon.flag-mark svg,
+.titlebar-logo-icon.flag-mark img { width: 19px; height: 19px; display: block; border-radius: 4px; object-fit: cover; }
 
 /* ── Modo claro sólido (base) ── */
 body { background: #eef3f9; }
